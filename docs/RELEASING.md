@@ -1,4 +1,10 @@
-# Publishing a Windows release
+# Publishing Windows downloads
+
+For current desktop releases, publish the tested Windows x64 portable ZIP and checksum from the **Portable desktop** workflow. Run **Windows installer** on `main` with that release tag. The workflow verifies the ZIP against its GitHub digest, builds Setup, and tests install, reinstall, the installed app and uninstall. Download the `windows-installer` artifact and attach its EXE and SHA256 file to the same release.
+
+Keep the installer filename `PlayDo-Token-Odometer-Setup-win-x64.exe` so the README and website's latest-release links work after each update. When moving the Latest marker to a new release, upload Setup first. A stable release can be published without marking it Latest while the installer workflow runs. Verify the public download after promoting it.
+
+## Legacy Windows release procedure
 
 Releases are portable ZIP files, not MSI installers. Publishing requires write access to the GitHub repository. Build and test before uploading anything.
 

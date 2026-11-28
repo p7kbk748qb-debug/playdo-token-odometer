@@ -12,7 +12,7 @@ Track the tools you use. Choose a look that fits your desktop. Keep the full das
 
 | Platform | Download | Install |
 | --- | --- | --- |
-| Windows x64 | [Download Windows ZIP](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.7.0/PlayDo-Token-Odometer-0.7.0-win-x64.zip) | Extract the entire ZIP, then open `PlayDoTokenOdometer.exe`. |
+| Windows x64 | [Download Windows Setup](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest/download/PlayDo-Token-Odometer-Setup-win-x64.exe) | Run Setup, then launch **PlayDo's Token Odometer** from Start. |
 | macOS 15+ · Apple Silicon | [Download Apple Silicon DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.7.0/PlayDo-Token-Odometer-0.7.0-osx-arm64.dmg) | Open the DMG and drag the app to Applications. |
 | macOS 15+ · Intel | [Download Intel Mac DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.7.0/PlayDo-Token-Odometer-0.7.0-osx-x64.dmg) | Open the DMG and drag the app to Applications. |
 
@@ -51,7 +51,7 @@ These are observed local formats, not account integrations. Web-only ChatGPT or 
 
 ## Install
 
-**Windows:** extract the whole ZIP into a writable folder and open `PlayDoTokenOdometer.exe`. Keep the files together. The runtime is included; no separate .NET installation is needed. [Windows installation and history import](https://github.com/p7kbk748qb-debug/playdo-token-odometer/blob/main/portable/WINDOWS-INSTALL.md).
+**Windows:** open the downloaded Setup executable and follow the prompts. Setup installs for your Windows account, includes the runtime, and adds the app to Start. The release also includes a portable ZIP. [Windows installation and history import](https://github.com/p7kbk748qb-debug/playdo-token-odometer/blob/main/portable/WINDOWS-INSTALL.md).
 
 **macOS 15+:** choose the package for your processor, mount the DMG, and drag the app into Applications. The runtime is included. [Mac installation guide](https://github.com/p7kbk748qb-debug/playdo-token-odometer/blob/main/portable/MACOS-INSTALL.md).
 

@@ -1,4 +1,12 @@
-# Install the portable desktop version on Windows
+# Install PlayDo’s Token Odometer on Windows
+
+1. [Download Windows Setup](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest/download/PlayDo-Token-Odometer-Setup-win-x64.exe).
+2. Run the downloaded file and choose **Install**. Setup installs for your Windows account and includes the .NET runtime.
+3. Launch the app from Setup or search Start for **PlayDo's Token Odometer**. To remove it, use **Settings → Apps → Installed apps**. Uninstall keeps your local token data and preferences.
+
+For an update, exit the app from the system tray before running Setup. If your existing shortcut uses a custom `--data` folder, keep using that same argument with the installed executable to pick up your history.
+
+## Portable ZIP
 
 Extract the entire **win-x64** ZIP into a writable folder. The runtime is included. The application is unsigned; review the source and release before deciding whether to run it. New users can open **PlayDoTokenOdometer.exe** directly. Existing 0.5 users should import history **before the first launch**, as below.
 
