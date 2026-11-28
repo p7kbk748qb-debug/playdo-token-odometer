@@ -1,0 +1,56 @@
+name: Windows installer
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Published release with a Windows x64 portable ZIP
+        required: true
+        default: v0.7.0
+permissions:
+  contents: read
+jobs:
+  installer:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify the released Windows package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ($env:RELEASE_TAG -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a stable release tag such as v0.7.0' }
+          $version = $env:RELEASE_TAG.Substring(1)
+          $name = "PlayDo-Token-Odometer-$version-win-x64.zip"
+          $release = gh release view $env:RELEASE_TAG --json isDraft,isPrerelease,assets | ConvertFrom-Json
+          if ($LASTEXITCODE -or $release.isDraft -or $release.isPrerelease) { throw 'Published stable release required' }
+          $asset = @($release.assets | Where-Object name -CEQ $name)
+          if ($asset.Count -ne 1 -or $asset[0].digest -notmatch '^sha256:[0-9a-f]{64}$') { throw 'Expected a Windows ZIP with a GitHub SHA256 digest' }
+          gh release download $env:RELEASE_TAG --pattern $name --dir build/installer-input
+          if ($LASTEXITCODE) { throw 'Windows ZIP download failed' }
+          $zip = Join-Path 'build/installer-input' $name
+          if ('sha256:' + (Get-FileHash $zip).Hash.ToLowerInvariant() -cne $asset[0].digest) { throw 'ZIP checksum mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath build/installer-payload
+      - name: Compile Windows Setup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (!(Test-Path $compiler)) {
+            choco install innosetup --version=6.6.1 --yes --no-progress
+            if ($LASTEXITCODE) { throw 'Inno Setup installation failed' }
+          }
+          $payload = (Resolve-Path build/installer-payload).Path
+          $output = Join-Path $PWD 'build/installer-output'
+          $version = $env:RELEASE_TAG.Substring(1)
+          & $compiler "-dAppVersion=$version" "-dPayloadDir=$payload" "-o$output" portable/windows-setup.iss
+          if ($LASTEXITCODE) { throw 'Installer compilation failed' }
+      - name: Verify installation, app launch, and removal
+        shell: pwsh
+        run: ./portable/verify-windows-installer.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: build/installer-output/PlayDo-Token-Odometer-Setup-win-x64.exe*
+          if-no-files-found: error

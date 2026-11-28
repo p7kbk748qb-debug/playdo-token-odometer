@@ -1,0 +1,48 @@
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot -Parent
+$installer = Join-Path $root 'build/installer-output/PlayDo-Token-Odometer-Setup-win-x64.exe'
+$payload = Join-Path $root 'build/installer-payload'
+$check = Join-Path $root ('build/installer-check-' + [guid]::NewGuid())
+$destination = Join-Path $check 'Installed App'
+$shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) "PlayDo's Token Odometer.lnk"
+$data = Join-Path $env:LOCALAPPDATA 'PlayDo/TokenOdometer/Desktop'
+$sentinel = Join-Path $data ('installer-check-' + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $check,$data -Force | Out-Null
+Set-Content -LiteralPath $sentinel -Value 'Preserve user data'
+
+try {
+    foreach ($attempt in 1..2) {
+        $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="{0}" /LOG="{1}"' -f $destination,(Join-Path $check "setup-$attempt.log")
+        $setup = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
+        if ($setup.ExitCode -ne 0) { throw "Setup failed ($($setup.ExitCode))" }
+    }
+
+    foreach ($source in Get-ChildItem -LiteralPath $payload -File -Recurse) {
+        $target = Join-Path $destination ([IO.Path]::GetRelativePath($payload, $source.FullName))
+        if ((Get-FileHash -LiteralPath $source.FullName).Hash -ne (Get-FileHash -LiteralPath $target).Hash) {
+            throw "Installed file differs from release package: $($source.Name)"
+        }
+    }
+
+    $shell = New-Object -ComObject WScript.Shell
+    $exe = Join-Path $destination 'PlayDoTokenOdometer.exe'
+    if (!(Test-Path -LiteralPath $shortcut) -or $shell.CreateShortcut($shortcut).TargetPath -ne $exe) {
+        throw 'Missing or incorrect Start menu shortcut'
+    }
+    & (Join-Path $PSScriptRoot 'verify-desktop.ps1') -Executable $exe
+
+    $uninstaller = Get-Item -LiteralPath (Join-Path $destination 'unins000.exe')
+    $remove = Start-Process -FilePath $uninstaller.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru -Wait -WindowStyle Hidden
+    if ($remove.ExitCode -ne 0 -or (Test-Path -LiteralPath $exe) -or (Test-Path -LiteralPath $shortcut)) {
+        throw 'Uninstall failed to remove the app and shortcut'
+    }
+    if ((Get-Content -LiteralPath $sentinel -Raw).Trim() -ne 'Preserve user data') {
+        throw 'Installer or uninstaller modified user data'
+    }
+} finally {
+    if (Test-Path -LiteralPath $sentinel) { Remove-Item -LiteralPath $sentinel }
+}
+
+$hash = (Get-FileHash -LiteralPath $installer).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText($installer + '.sha256', "$hash  $([IO.Path]::GetFileName($installer))`n")
+Write-Output 'PASS install, reinstall, release file parity, Start menu shortcut, native app and uninstall data preservation'
