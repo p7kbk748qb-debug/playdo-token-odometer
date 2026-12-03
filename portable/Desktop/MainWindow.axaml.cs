@@ -26,7 +26,9 @@ public partial class MainWindow:Window {
  TextBlock Label(string text,double size=13,string? color=null)=>new(){Text=text,FontSize=size,Foreground=color==null?Foreground:color=="#A9B6C6"&&Resources.TryGetResource("Muted",ActualThemeVariant,out var muted)?(IBrush)muted!:Brush.Parse(color)};
  public MainWindow():this(new TrackerService(new[]{"--data",Path.Combine(Path.GetTempPath(),"odometer-design-"+Guid.NewGuid().ToString("N"))})){}
  public MainWindow(TrackerService tracker){
-  InitializeComponent();service=tracker;if(Program.Arguments.Contains("--smoke"))service.Settings.Scope="Recorded";
+  InitializeComponent();service=tracker;
+  // Tabular figures keep counting digits from shifting width as the total climbs.
+  Avalonia.Controls.Documents.TextElement.SetFontFeatures(this,new FontFeatureCollection{new FontFeature{Tag="tnum",Value=1}});if(Program.Arguments.Contains("--smoke"))service.Settings.Scope="Recorded";
   Find<ComboBox>("LayoutChoice").ItemsSource=Layouts;Find<ComboBox>("LayoutChoice").SelectedItem=Layouts.Contains(service.Settings.Layout)?service.Settings.Layout:"Dashboard";
   Find<ComboBox>("ScopeChoice").ItemsSource=Scopes;Find<ComboBox>("ScopeChoice").SelectedItem=Scopes.Contains(service.Settings.Scope)?service.Settings.Scope:"Today";
   Find<ComboBox>("CornerChoice").ItemsSource=Corners;Find<ComboBox>("CornerChoice").SelectedItem=Corners.Contains(service.Settings.Corner)?service.Settings.Corner:"Free";
@@ -70,14 +72,14 @@ public partial class MainWindow:Window {
   motion.Tick+=(_,_)=>{double t=Math.Clamp(clock.Elapsed.TotalMilliseconds/300,0,1);shown=from+(long)(((decimal)target-from)*(decimal)(1-Math.Pow(1-t,3)));Paint(shown);if(t>=1)motion.Stop();};
   Opened+=(_,_)=>{SetLayout(service.Settings.Layout);Render();if(Program.Arguments.Contains("--smoke")&&!Program.Arguments.Contains("--inspect"))DispatcherTimer.RunOnce(()=>FinishSmoke(),TimeSpan.FromSeconds(4));};
   KeyDown+=(_,e)=>{if((e.KeyModifiers&(KeyModifiers.Control|KeyModifiers.Meta))==0)return;if(e.Key==Key.T){SetLayout("Tiny");e.Handled=true;}if(e.Key==Key.Escape){SetLayout("Dashboard");e.Handled=true;}};
-  SizeChanged+=(_,_)=>{Find<UniformGrid>("ThemeGallery").Columns=Bounds.Width<900?2:3;ArrangeStudio();ArrangeAnalytics();UpdateWindowShape();};
+  SizeChanged+=(_,_)=>{Find<UniformGrid>("ThemeGallery").Columns=Bounds.Width<920?4:5;ArrangeStudio();ArrangeAnalytics();UpdateWindowShape();};
   PropertyChanged+=(_,e)=>{if(e.Property.Name==nameof(RenderScaling))UpdateWindowShape();};
   effects.Tick+=(_,_)=>StepEffects();
   initializing=false;refresh.Start();
  }
  void BindCheck(string name,Func<bool> get,Action<bool> set){var box=Find<CheckBox>(name);box.IsChecked=get();box.IsCheckedChanged+=(_,_)=>{if(initializing)return;set(box.IsChecked==true);service.Save();Render();};}
  void Navigate(string name){
-  bool changed=page!=name;page=name;foreach(string p in new[]{"Overview","Providers","Appearance","Settings"}){Find<StackPanel>(p+"Page").IsVisible=p==name;Find<Button>(p+"Nav").Background=p==name?ThemeBrush("Canvas"):Brushes.Transparent;}
+  bool changed=page!=name;page=name;foreach(string p in new[]{"Overview","Providers","Appearance","Settings"}){Find<StackPanel>(p+"Page").IsVisible=p==name;Find<Button>(p+"Nav").Classes.Set("current",p==name);}
   if(changed){Find<Button>(name+"Nav").Focus();Find<ScrollViewer>("PageScroll").Offset=default;}
   Find<TextBlock>("PageTitle").Text=name=="Overview"?"Overview":name;
   Find<TextBlock>("PageSubtitle").Text=name switch{"Overview"=>"Observed usage across your selected tools.","Providers"=>"Choose which local reports contribute to your total.","Appearance"=>"Build a look that fits your desktop.",_=>"Configure desktop widgets and local collection."};Render();if(changed)StartEffects(true);
@@ -91,12 +93,16 @@ public partial class MainWindow:Window {
    body.Children.Add(Label(provider.Description,12,"#A9B6C6"));
    var status=Label(provider.Detected?"Detected on this computer":"Not detected · choose a folder or launch the tool",12,"#76D8E5");providerStatus[provider.Name]=status;status.HorizontalAlignment=Avalonia.Layout.HorizontalAlignment.Right;status.VerticalAlignment=Avalonia.Layout.VerticalAlignment.Center;status.TextWrapping=TextWrapping.Wrap;Grid.SetColumn(status,2);header.Children.Add(status);
    var folder=new TextBlock{Text=provider.Root,FontSize=12,TextWrapping=TextWrapping.Wrap};folder.Classes.Add("muted");
-   body.Children.Add(new Border{Child=folder,Classes={"pathWell"}});
-   var actions=new StackPanel{Orientation=Avalonia.Layout.Orientation.Horizontal,Spacing=8};var choose=new Button{Content="Choose folder"};var check=new Button{Content="Check for reports"};actions.Children.Add(choose);actions.Children.Add(check);body.Children.Add(actions);
+   var location=new Grid{ColumnDefinitions=new ColumnDefinitions("*,12,Auto")};
+   location.Children.Add(new Border{Child=folder,Classes={"pathWell"},VerticalAlignment=Avalonia.Layout.VerticalAlignment.Center});
+   var actions=new StackPanel{Orientation=Avalonia.Layout.Orientation.Horizontal,Spacing=8};
+   var choose=new Button{Content="Choose folder"};var check=new Button{Content="Check for reports"};
+   actions.Children.Add(choose);actions.Children.Add(check);Grid.SetColumn(actions,2);location.Children.Add(actions);
+   body.Children.Add(location);
    checkbox.IsCheckedChanged+=(_,_)=>{service.Select(provider.Name,checkbox.IsChecked==true);Render();};
    check.Click+=(_,_)=>{service.Refresh();Render();};
    choose.Click+=async(_,_)=>{var folders=await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions{Title="Select "+provider.Name+" home folder",AllowMultiple=false});if(folders.Count>0){string? path=folders[0].TryGetLocalPath();if(path!=null){try{service.SetRoot(provider.Name,path);folder.Text=path;Find<TextBlock>("Feedback").Text=service.Note;}catch(IOException){Find<TextBlock>("Feedback").Text="The previous collector is still finishing a read. Try again after it stops.";}}}};
-   panel.Children.Add(new Border{Child=body,Classes={"panel"}});
+   panel.Children.Add(new Border{Child=body,Classes={"report"}});
   }
  }
  static FontFamily TypefaceFamily(string name)=>new(name=="Inter"?"fonts:Inter#Inter":name);
@@ -130,10 +136,8 @@ public partial class MainWindow:Window {
    var button=Find<Button>(name);if(WidgetBackgroundMode!="Solid"){button.Background=Brushes.Transparent;button.BorderThickness=new Thickness(0);}else{button.ClearValue(Button.BackgroundProperty);button.ClearValue(Button.BorderThicknessProperty);}
   }
   RequestedThemeVariant=theme.Light?ThemeVariant.Light:ThemeVariant.Dark;Topmost=service.Settings.Topmost;ApplyFonts();
-  foreach(var border in Find<StackPanel>("ProviderRows").Children.OfType<Border>()){border.Background=Brush.Parse(theme.Surface);foreach(var label in border.GetVisualDescendants().OfType<TextBlock>())label.Foreground=Brush.Parse(theme.Muted);}
   foreach(var status in providerStatus.Values)status.Foreground=Brush.Parse(theme.Signal);
   UpdateGallery(theme);
-  foreach(string name in new[]{"Overview","Providers","Appearance","Settings"})Find<Button>(name+"Nav").Background=name==page?Brush.Parse(theme.Canvas):Brushes.Transparent;
   lastModels="";lastQuota="";
  }
  public void SetLayout(string requested){
@@ -162,12 +166,11 @@ public partial class MainWindow:Window {
   string context=service.Settings.Scope+"|"+service.Settings.Layout+"|"+string.Join(",",service.Settings.Enabled.Where(x=>x.Value).Select(x=>x.Key));
   bool animate=has&&hasNumber&&context==numberContext&&total.Total>target&&service.Settings.Animate&&!service.Settings.ReduceMotion;
   if(context!=numberContext||total.Total!=target){motion.Stop();if(animate){from=shown;target=total.Total;clock.Restart();motion.Start();}else{shown=target=total.Total;Paint(total.Total,selected&&has);}numberContext=context;hasNumber=has;}
-  Find<TextBlock>("Status").Text=snapshot.Status;
+  Find<TextBlock>("Status").Text=selected?snapshot.Status:"No tools selected · choose them in Providers";
   Find<TextBlock>("ScopeLabel").Text=service.Settings.Scope=="Recorded"?"Recorded tokens":service.Settings.Scope=="7 days"?"Tokens in the last seven days":"Today’s tokens";
   Find<TextBlock>("InputValue").Text=Short(total.Input);Find<TextBlock>("OutputValue").Text=Short(total.Output);Find<TextBlock>("CacheValue").Text=Short(total.Cached);
   Find<TextBlock>("CacheShare").Text=total.Input>0?(100.0*total.Cached/total.Input).ToString("0.#")+"% of input":"Included in input";
   foreach(var pair in new[]{("InputValue",total.Input),("OutputValue",total.Output),("CacheValue",total.Cached)})ToolTip.SetTip(Find<TextBlock>(pair.Item1),pair.Item2.ToString("N0")+" tokens");
-  Find<TextBlock>("SourceSummary").Text=selected?string.Join("  +  ",service.Settings.Enabled.Where(x=>x.Value).Select(x=>x.Key)):"Choose your tools in Providers";
   Find<TextBlock>("WidgetScope").Text=service.Settings.Scope+" · "+(service.Settings.Enabled.Count(x=>x.Value))+" sources";
   ToolTip.SetTip(Find<Border>("Widget"),service.Settings.Scope+" · "+total.Total.ToString("N0")+" tokens · "+string.Join(" + ",service.Settings.Enabled.Where(x=>x.Value).Select(x=>x.Key))+". Right-click to change period.");
   Find<TextBlock>("WidgetBreakdown").Text="Input "+Short(total.Input)+"  ·  Output "+Short(total.Output);

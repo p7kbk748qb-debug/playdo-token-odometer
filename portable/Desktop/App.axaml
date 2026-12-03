@@ -3,9 +3,27 @@
   <Style Selector="Window"><Setter Property="FontFamily" Value="fonts:Inter#Inter"/><Setter Property="FontSize" Value="13"/></Style>
   <Style Selector="Button"><Setter Property="CornerRadius" Value="8"/><Setter Property="MinHeight" Value="36"/><Setter Property="Padding" Value="14,9"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/><Setter Property="BorderThickness" Value="1"/></Style>
   <Style Selector="ComboBox"><Setter Property="CornerRadius" Value="8"/><Setter Property="MinHeight" Value="38"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/><Setter Property="Foreground" Value="{DynamicResource Text}"/></Style>
-  <Style Selector="Button.rail"><Setter Property="HorizontalAlignment" Value="Stretch"/><Setter Property="HorizontalContentAlignment" Value="Left"/><Setter Property="Background" Value="Transparent"/><Setter Property="BorderThickness" Value="0"/><Setter Property="Margin" Value="0,3"/><Setter Property="Padding" Value="12,12"/></Style>
+  <!-- Toolbar destinations: muted until current; the current page carries a 2 DIP signal underline. -->
+  <Style Selector="Button.topNav">
+   <Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/>
+   <Setter Property="BorderBrush" Value="Transparent"/><Setter Property="BorderThickness" Value="0,0,0,2"/>
+   <Setter Property="CornerRadius" Value="0"/><Setter Property="MinHeight" Value="44"/><Setter Property="Padding" Value="12,0"/>
+   <Setter Property="HorizontalContentAlignment" Value="Center"/><Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button.topNav:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="Background" Value="Transparent"/><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="BorderBrush" Value="Transparent"/></Style>
+  <Style Selector="Button.topNav.current"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="BorderBrush" Value="{DynamicResource Signal}"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style Selector="Button.topNav.current:pointerover /template/ ContentPresenter#PART_ContentPresenter"><Setter Property="BorderBrush" Value="{DynamicResource Signal}"/></Style>
+  <!-- Quiet secondary actions in the toolbar and report headers. -->
+  <Style Selector="Button.ghost"><Setter Property="Background" Value="Transparent"/><Setter Property="MinHeight" Value="32"/><Setter Property="Padding" Value="12,0"/><Setter Property="FontSize" Value="12"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
+  <Style Selector="TextBlock.sectionHeading"><Setter Property="FontSize" Value="15"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style Selector="TextBlock.caption"><Setter Property="FontSize" Value="11"/><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
+  <Style Selector="TextBlock.metric"><Setter Property="FontSize" Value="22"/><Setter Property="FontWeight" Value="Medium"/></Style>
+  <Style Selector="Border.report">
+   <Setter Property="BorderBrush" Value="{DynamicResource Stroke}"/><Setter Property="BorderThickness" Value="0,1,0,0"/>
+   <Setter Property="Padding" Value="0,16,0,4"/>
+  </Style>
   <Style Selector="TextBlock.muted"><Setter Property="Foreground" Value="{DynamicResource Muted}"/></Style>
-  <Style Selector="TextBlock.heading"><Setter Property="FontSize" Value="26"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+  <Style Selector="TextBlock.heading"><Setter Property="FontSize" Value="22"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
   <Style Selector="Border.panel"><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="CornerRadius" Value="12"/><Setter Property="Padding" Value="22"/></Style>
   <Style Selector="Border.pathWell"><Setter Property="Background" Value="{DynamicResource Canvas}"/><Setter Property="Padding" Value="12,9"/><Setter Property="CornerRadius" Value="6"/></Style>
  </Application.Styles>

@@ -12,15 +12,22 @@ colors:
 typography:
   counter:
     fontFamily: "Inter"
-    fontSize: "68px"
-    fontWeight: 500
+    fontSize: "76px"
+    fontWeight: 600
   heading:
     fontFamily: "Inter"
-    fontSize: "26px"
+    fontSize: "22px"
+    fontWeight: 600
+  section:
+    fontFamily: "Inter"
+    fontSize: "15px"
     fontWeight: 600
   metric:
     fontFamily: "Inter"
-    fontSize: "24px"
+    fontSize: "22px"
+  caption:
+    fontFamily: "Inter"
+    fontSize: "11px"
   body:
     fontFamily: "Inter"
     fontSize: "13px"
@@ -33,7 +40,7 @@ spacing:
   group: "12px"
   section: "18px"
   panel: "22px"
-  page-group: "24px"
+  page-group: "28px"
 components:
   button:
     backgroundColor: "{colors.surface}"
@@ -50,13 +57,13 @@ components:
 
 ## Overview
 
-**Creative North Star: "Clean instrument panel"**
+**Creative North Star: "A desktop readout"**
 
 The owner selected charcoal surfaces, crisp typography, cyan signals and amber numerals. This is a native operating tool for Windows and macOS: exact data, clear states and direct controls lead the presentation. Preserve the transparent gauge identity while allowing users to choose their own palette, typography and desktop layout.
 
 **Key Characteristics:**
 - Exact token totals with supporting detail kept subordinate.
-- Flat, compact navigation and native controls.
+- A persistent toolbar, ruled report sections, and native window controls.
 - Ten coordinated presets with independent interface and number fonts.
 - Optional, bounded motion that respects reduced motion and hidden windows.
 
@@ -82,19 +89,19 @@ List available installed families with broad serif, sans, monospace and display 
 
 Measurements in this native system are device-independent pixels (DIP); `px` in the portable token frontmatter denotes that native scale.
 
-Keep Overview, Providers, Appearance and Settings as separate destinations in a compact 184 DIP rail. The main page uses 30 DIP horizontal and 28 DIP vertical padding, with 24 DIP between page groups. Page containers are bounded to the available content width instead of overflowing a narrow window. Settings never require navigating through the theme gallery to reach provider controls.
+Overview, Providers, Appearance and Settings sit in the top toolbar with a separate window-layout picker. Navigation stays in view while the page scrolls. The content uses 28 DIP side margins and a 1160 DIP width cap. Mini and Tiny shortcuts sit in the toolbar beside the layout picker. Below 900 DIP the toolbar drops the product name and keeps the icon. Sections are separated by 28 DIP. Numerals use tabular figures so a climbing total never shifts width.
 
-Overview progresses from the exact selected total and input/output/cache detail to provider contributions, seven-day observed usage, separate account allowance/reset details, and model attribution. Its content can scroll; the total is the primary reading, with coverage and report freshness nearby. Provider controls remain reachable from their summary buttons.
+Overview starts with the exact total and input, output and cache detail. The seven-day chart follows immediately, with a separate allowance report beside it at 900 DIP and wider when Codex is enabled. At narrower widths the allowance stacks. Provider totals and model attribution follow the chart. The provider page presents one ruled row per source with its state, folder and actions together.
 
-When Codex is selected, chart and allowance sit beside each other at window widths of at least 1000 DIP, with a 20 DIP gutter; below that width, allowance stacks after the chart. Without Codex selected, the chart uses the full content width. Provider summaries use four columns at 940 DIP and above, otherwise two. Preset previews use three columns at 900 DIP and above, otherwise two.
+Appearance puts presets first, followed by a live counter preview and custom controls. The gallery has five columns at 920 DIP and above, four below. The preview and customization controls stack on narrower windows. Settings groups widget placement, widget content, local data and motion.
 
 ## Elevation & Depth
 
-Use flat tonal layering and thin dividers rather than decorative shadows. The rail is a Surface against the Canvas; the selected destination returns to Canvas. Native Fluent controls provide hover, pressed, disabled and keyboard-focus feedback. Keep these states intact when applying semantic palette resources.
+Use flat tonal layering and thin dividers rather than decorative shadows. The toolbar is a Surface against the Canvas. Unselected destinations are Muted. The selected destination uses Text, SemiBold weight and a 2 DIP Signal underline. The total readout is the only filled panel on Overview; every other report, on every page, sits on the Canvas under a 1 DIP top rule. Native Fluent controls provide hover, pressed, disabled and keyboard-focus feedback. Keep these states intact when applying semantic palette resources.
 
 ## Shapes
 
-Controls use the control radius, panels the panel radius, and desktop widgets the widget radius. Borders are thin; the rail has a single trailing divider. Navigation uses authored vector paths at 16 DIP with consistent strokes, alongside text labels. The gauge remains the application’s identity asset.
+Controls use the control radius, panels the panel radius, and desktop widgets the widget radius. Borders are thin. The toolbar uses labeled controls and a single bottom divider. The gauge remains the application’s identity asset.
 
 ## Components
 
