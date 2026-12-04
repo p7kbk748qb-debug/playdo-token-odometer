@@ -170,6 +170,13 @@ public partial class MainWindow {
   Hide();if(effects.IsEnabled||refresh.IsEnabled||motion.IsEnabled)throw new Exception("Hidden UI left animation or refresh running");Reveal();
   Width=760;Height=740;await Task.Delay(180);ArrangeAnalytics();UpdateLayout();
   if(Find<StackPanel>("OverviewPage").Bounds.Width>Find<StackPanel>("PageContent").Bounds.Width+1)throw new Exception("Narrow dashboard overflows horizontally");
+  Navigate("Providers");UpdateLayout();
+  var pageContent=Find<StackPanel>("PageContent");
+  foreach(var button in Avalonia.VisualTree.VisualExtensions.GetVisualDescendants(Find<StackPanel>("ProviderRows")).OfType<Button>()){
+   var right=button.TranslatePoint(new Point(button.Bounds.Width,0),pageContent);
+   if(right==null||right.Value.X>pageContent.Bounds.Width+1)throw new Exception("Provider paths push the action buttons outside the page");
+  }
+  Navigate("Overview");UpdateLayout();
   if(Grid.GetRow(Find<Border>("AllowancePanel"))!=1)throw new Exception("Narrow analytics layout failed");
   if(capture!=null)CaptureSurface(Path.Combine(Path.GetDirectoryName(capture)!,"dashboard-narrow.png"));
   service.Settings.Theme="Paper";ApplyTheme();Render();if(capture!=null)CaptureSurface(Path.Combine(Path.GetDirectoryName(capture)!,"dashboard-light.png"));

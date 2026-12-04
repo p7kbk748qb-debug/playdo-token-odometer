@@ -6,7 +6,7 @@ public partial class MainWindow {
  void BuildWidgetSettings(){
   var choice=Find<ComboBox>("WidgetOptionsChoice");choice.ItemsSource=new[]{"Mini","Compact"};choice.SelectedItem="Mini";
   void Populate(){
-   var panel=Find<StackPanel>("WidgetOptionRows");panel.Children.Clear();
+   var panel=Find<Avalonia.Controls.Primitives.UniformGrid>("WidgetOptionRows");panel.Children.Clear();
    var options=(choice.SelectedItem as string)=="Compact"?service.Settings.Compact:service.Settings.Mini;
    foreach(var pair in new[]{("ShowPrimary","5-hour usage bar"),("ShowWeekly","Weekly usage bar"),("ShowReset","Reset times"),("ShowBreakdown","Input and output"),("ShowModel","Most-used model"),("ShowStatus","Activity status")}){
     var property=typeof(WidgetOptions).GetProperty(pair.Item1)!;var box=new CheckBox{Content=pair.Item2,IsChecked=(bool)property.GetValue(options)!};

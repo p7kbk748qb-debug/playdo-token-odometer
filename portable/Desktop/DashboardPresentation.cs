@@ -15,17 +15,19 @@ public partial class MainWindow {
  IBrush ThemeBrush(string key)=>Resources.TryGetResource(key,ActualThemeVariant,out var brush)?(IBrush)brush!:Foreground!;
  void ArrangeAnalytics(){
   if(!IsInitialized)return;
-  bool wide=Bounds.Width>=1000&&service.Settings.Enabled.GetValueOrDefault("Codex");
-  foreach(string name in new[]{"Overview","Providers","Appearance","Settings"})Find<StackPanel>(name+"Page").MaxWidth=Math.Max(0,Bounds.Width-244);
-  Find<Grid>("AnalyticsGrid").ColumnDefinitions=new ColumnDefinitions(wide?"1.4*,20,*":"*");
+  // A long report path must wrap within the page even when ScrollViewer measures its content.
+  Find<StackPanel>("PageContent").MaxWidth=Math.Clamp(Bounds.Width-64,0,1160);
+  Find<TextBlock>("BrandName").IsVisible=Bounds.Width>=900; // the icon alone keeps the toolbar from crowding narrow windows
+  bool wide=Bounds.Width>=900&&service.Settings.Enabled.GetValueOrDefault("Codex");
+  Find<Grid>("AnalyticsGrid").ColumnDefinitions=new ColumnDefinitions(wide?"1.65*,32,*":"*");
   var quota=Find<Border>("AllowancePanel");Grid.SetColumn(quota,wide?2:0);Grid.SetRow(quota,wide?0:1);quota.Margin=wide?default:new Thickness(0,20,0,0);
-  Find<UniformGrid>("ProviderSummary").Columns=Bounds.Width>=940?4:2;
+  Find<UniformGrid>("ProviderSummary").Columns=Bounds.Width>=760?4:2;
  }
  void RenderDashboardRows(Snapshot snapshot,Tokens total){
   var providers=Find<UniformGrid>("ProviderSummary");providers.Children.Clear();
   foreach(var provider in service.Providers){
    bool on=service.Settings.Enabled.GetValueOrDefault(provider.Name);var data=provider.Snapshot;var value=Convenience.Total(data,service.Settings.Scope);
-   var text=new StackPanel{Spacing=4};text.Children.Add(Label(provider.Name,13));
+   var text=new StackPanel{Spacing=4};text.Children.Add(Label(provider.Name,12,"#A9B6C6"));
    text.Children.Add(new TextBlock{Text=on?value.Total.ToString("N0"):"Off",FontSize=20,FontWeight=FontWeight.Medium,Foreground=on?Foreground:ThemeBrush("Muted"),TextTrimming=TextTrimming.CharacterEllipsis});
    text.Children.Add(Label(on?(data.Indexing?"Importing":data.Recorded.Total>0?"tokens":"Awaiting reports"):"Not counted",10,"#A9B6C6"));
    var button=new Button{Content=text,HorizontalAlignment=HorizontalAlignment.Stretch,HorizontalContentAlignment=HorizontalAlignment.Left,Padding=new Thickness(12),Margin=new Thickness(0,0,8,8),Background=Brushes.Transparent,BorderBrush=ThemeBrush("Stroke"),BorderThickness=new Thickness(0,1,0,0),CornerRadius=new CornerRadius(0)};
@@ -58,11 +60,10 @@ public partial class MainWindow {
    var day=days[i];long amount=day.tokens?.Total??0;var column=new Grid{RowDefinitions=new RowDefinitions("Auto,*,Auto"),Margin=new Thickness(3,0)};
    var value=Label(amount>0?Short(amount):"—",10,"#A9B6C6");value.HorizontalAlignment=HorizontalAlignment.Center;column.Children.Add(value);
    var scale=new ScaleTransform(1,1);chartScales.Add(scale);
-   var track=new Border{Background=ThemeBrush("Stroke"),Opacity=.14,CornerRadius=new CornerRadius(2),Margin=new Thickness(6,8,6,8)};Grid.SetRow(track,1);column.Children.Add(track);
-   var bar=new Border{Height=amount>0?Math.Max(3,116.0*amount/Math.Max(1,max)):0,Background=ThemeBrush(i==6?"Accent":"Signal"),CornerRadius=new CornerRadius(2),VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(6,8,6,8),RenderTransform=scale,RenderTransformOrigin=new RelativePoint(.5,1,RelativeUnit.Relative)};Grid.SetRow(bar,1);column.Children.Add(bar);
+   var bar=new Border{Height=amount>0?Math.Max(3,106.0*amount/Math.Max(1,max)):0,Background=ThemeBrush(i==6?"Accent":"Signal"),CornerRadius=new CornerRadius(2),VerticalAlignment=VerticalAlignment.Bottom,Margin=new Thickness(6,8,6,8),RenderTransform=scale,RenderTransformOrigin=new RelativePoint(.5,1,RelativeUnit.Relative)};Grid.SetRow(bar,1);column.Children.Add(bar);
    var label=Label(i==6?"Today":day.date.ToString("ddd"),10,"#A9B6C6");label.HorizontalAlignment=HorizontalAlignment.Center;Grid.SetRow(label,2);column.Children.Add(label);
    ToolTip.SetTip(column,day.date.ToString("D")+" · "+(day.tokens==null?"No local report":amount.ToString("N0")+" observed tokens"));
-   Avalonia.Automation.AutomationProperties.SetName(column,day.date.ToString("D")+", "+amount.ToString("N0")+" observed tokens");
+   Avalonia.Automation.AutomationProperties.SetName(column,day.date.ToString("D")+", "+(day.tokens==null?"no local report":amount.ToString("N0")+" observed tokens"));
    Grid.SetColumn(column,i);chart.Children.Add(column);
   }
   StartEffects(false);
