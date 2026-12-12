@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0 — 2026-12-12
+
+- Added Taskbar mode on Windows. Select **Taskbar** in the layout menu or tray menu for a live, number-only counter beside the system tray. Click the number to open the dashboard. Closing it leaves the counter running.
+- The transparent overlay uses free space on the primary horizontal taskbar. It hides when there is no room or the taskbar is unavailable. The tray icon and existing shortcut still open the app.
+- Redesigned the Windows and macOS dashboard with toolbar navigation, a daily usage chart below the total, and a separate Codex allowance section. Appearance now opens with presets and a live counter preview.
+- Existing preferences, saved looks, provider selections and usage history carry over. Taskbar mode is optional.
+
 ## 0.7.0 — 2026-11-27
 
 - Added named looks to Appearance. Each look stores a base preset, two typefaces, number ink and a counter-face finish. Apply or remove looks from the same screen.

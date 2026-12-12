@@ -2,6 +2,11 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $installer = Join-Path $root 'build/installer-output/PlayDo-Token-Odometer-Setup-win-x64.exe'
 $payload = Join-Path $root 'build/installer-payload'
+$setupVersion = (Get-Item -LiteralPath $installer).VersionInfo.FileVersionRaw
+$appVersion = (Get-Item -LiteralPath (Join-Path $payload 'PlayDoTokenOdometer.exe')).VersionInfo.FileVersionRaw
+if (!$appVersion -or $setupVersion -ne $appVersion) {
+    throw "Setup version $setupVersion does not match the Windows app version $appVersion"
+}
 $check = Join-Path $root ('build/installer-check-' + [guid]::NewGuid())
 $destination = Join-Path $check 'Installed App'
 $shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) "PlayDo's Token Odometer.lnk"

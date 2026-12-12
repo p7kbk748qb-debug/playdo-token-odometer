@@ -2,23 +2,25 @@
 
 ### An extremely customizable AI token odometer for Windows and macOS
 
-Track the tools you use. Choose a look that fits your desktop. Keep the full dashboard open or tuck a number-only Tiny widget into a corner.
+Track the AI tools you use. Open the full dashboard, keep a Tiny counter in the corner or show just the number on the Windows taskbar.
 
 **Free and open source. Local records. No account keys or background AI calls.**
 
 ## Download and install
 
-**[Get the latest release](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest)** or download **v0.7.0 · Appearance Studio** for your computer below.
+**[Get the latest release](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest)** or download **v0.8.0 · Windows Taskbar mode and redesigned dashboard** below.
 
 | Platform | Download | Install |
 | --- | --- | --- |
 | Windows x64 | [Download Windows Setup](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest/download/PlayDo-Token-Odometer-Setup-win-x64.exe) | Run Setup, then launch **PlayDo's Token Odometer** from Start. |
-| macOS 15+ · Apple Silicon | [Download Apple Silicon DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.7.0/PlayDo-Token-Odometer-0.7.0-osx-arm64.dmg) | Open the DMG and drag the app to Applications. |
-| macOS 15+ · Intel | [Download Intel Mac DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.7.0/PlayDo-Token-Odometer-0.7.0-osx-x64.dmg) | Open the DMG and drag the app to Applications. |
+| macOS 15+ · Apple Silicon | [Download Apple Silicon DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.8.0/PlayDo-Token-Odometer-0.8.0-osx-arm64.dmg) | Open the DMG and drag the app to Applications. |
+| macOS 15+ · Intel | [Download Intel Mac DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.8.0/PlayDo-Token-Odometer-0.8.0-osx-x64.dmg) | Open the DMG and drag the app to Applications. |
 
-[Release notes and SHA256 checksums](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/tag/v0.7.0) · [Project website](https://p7kbk748qb-debug.github.io/playdo-token-odometer/) · [MIT license](LICENSE)
+[Release notes and SHA256 checksums](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/tag/v0.8.0) · [Project website](https://p7kbk748qb-debug.github.io/playdo-token-odometer/) · [MIT license](LICENSE)
 
-![The charcoal instrument-panel dashboard showing synthetic usage](https://raw.githubusercontent.com/p7kbk748qb-debug/playdo-token-odometer/main/assets/screenshots/desktop-overview.png)
+**On Windows**, open the layout menu at the top right and choose **Taskbar**. Click the number beside the system tray to reopen the dashboard. Closing the dashboard keeps the number visible.
+
+![The redesigned dashboard with sample usage, a seven-day chart and Codex allowance](https://raw.githubusercontent.com/p7kbk748qb-debug/playdo-token-odometer/main/assets/screenshots/desktop-overview.png)
 
 Screenshots use synthetic reports. They do not contain the owner’s usage history.
 
@@ -29,7 +31,7 @@ Screenshots use synthetic reports. They do not contain the owner’s usage histo
 - **Counter faces.** Use the preset’s finish or choose Plain, Scale, Grid, Rules or Dots on the dashboard. Number ink also carries into Compact, Mini and Tiny.
 - **Font variety:** choose installed serif, sans, monospace and display families. Every name previews its own typeface, including the selected font. Interface and number fonts are independent.
 - **Desktop layouts.** Choose Dashboard, Compact, Mini or the 300 × 68 DIP Tiny counter.
-- **[Taskbar mode](portable/WINDOWS-INSTALL.md#taskbar-mode) (Windows preview).** Show just the exact total beside the system tray. Click the number to open the dashboard. Available in development builds only.
+- **[Taskbar mode](portable/WINDOWS-INSTALL.md#taskbar-mode) for Windows.** Show the exact total for your selected period and tools beside the system tray. The counter uses a transparent overlay and hides when space is tight.
 - **Desktop controls:** Solid, tinted Glass or fully Clear backgrounds, always-on-top, corner placement, and drag-to-move widgets. Change backgrounds in Settings or the widget’s right-click menu.
 - **Independent Mini/Compact contents:** allowance bars, reset times, input/output, top model and activity status.
 - **Motion you control:** optional count-up animation with a Reduce motion override. Hidden windows stop UI refresh and animation.

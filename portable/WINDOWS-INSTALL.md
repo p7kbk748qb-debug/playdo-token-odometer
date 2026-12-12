@@ -28,9 +28,7 @@ After verifying the new app, unpin the previous executable and pin the new runni
 
 ## Taskbar mode
 
-**Windows preview.** This feature is available in development builds only. The v0.7.0 installer does not include it.
-
-Choose **Taskbar** from the dashboard’s layout menu or the app’s tray menu. The exact token count for your selected period and providers appears just left of the system tray on your primary screen. The transparent overlay uses empty taskbar space without reserving room or leaving a widget on your desktop.
+In v0.8.0 and later, choose **Taskbar** from the layout menu at the top right of the dashboard or from the app’s tray menu. The exact token count for your selected period and providers appears just left of the system tray on your primary screen. The transparent overlay uses empty space on a horizontal taskbar without reserving room or leaving a widget on your desktop.
 
 Click the number to open the dashboard. Closing the dashboard leaves the counter running. Choose another layout to turn off Taskbar mode.
 

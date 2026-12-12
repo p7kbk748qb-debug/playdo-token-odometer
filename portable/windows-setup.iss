@@ -11,6 +11,7 @@
 AppId={{8AC6E87A-6F43-40AC-B530-5D32C10AFD2D}
 AppName={#AppName}
 AppVersion={#AppVersion}
+VersionInfoVersion={#AppVersion}.0
 AppPublisher=PlayDo
 AppPublisherURL=https://github.com/p7kbk748qb-debug/playdo-token-odometer
 DefaultDirName={localappdata}\Programs\PlayDo\TokenOdometer

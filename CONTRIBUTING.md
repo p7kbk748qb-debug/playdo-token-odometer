@@ -34,7 +34,7 @@ The legacy appearance checks render synthetic usage. Legacy packaging uses `./pa
 
 - Shared `src/` files must remain compatible with the legacy compiler used by `build.ps1`. Keep portable-only code in `portable/`. Avoid dependencies without a clear need.
 - Add focused synthetic fixtures for accounting, replay protection or persistence changes. Never use a real Codex session as a fixture.
-- Check contrast, keyboard access, reduced motion and all four layouts after appearance changes. Preview font names in their own typeface, use safe fallbacks, and preserve third-party font licenses.
+- Check contrast, keyboard access, reduced motion and all layouts on each platform, including Taskbar on Windows. Preview font names in their own typeface, use safe fallbacks, and preserve third-party font licenses.
 - Preserve aggregate totals across upgrades. Model attribution is approximate, and cached input and reasoning counts are subsets.
 - Keep background work event driven and bounded. Hidden windows should not redraw continuously.
 - Project tracking has been removed; do not reintroduce working-directory collection as part of model attribution.
