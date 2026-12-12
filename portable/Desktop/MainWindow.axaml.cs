@@ -21,7 +21,11 @@ public partial class MainWindow:Window {
  readonly DispatcherTimer motion=new(){Interval=TimeSpan.FromMilliseconds(33)};readonly System.Diagnostics.Stopwatch clock=new();
  readonly Dictionary<string,TextBlock> providerStatus=new();bool initializing=true,exiting;string page="Overview",numberContext="";
  long shown,target,from;bool hasNumber;string lastModels="";
- static readonly string[] Layouts={"Dashboard","Compact","Mini","Tiny"},Scopes={"Today","7 days","Recorded"},Corners={"Free","Top left","Top right","Bottom left","Bottom right"};
+ internal static readonly string[] Layouts=OperatingSystem.IsWindows()?["Dashboard","Compact","Mini","Tiny","Taskbar"]:["Dashboard","Compact","Mini","Tiny"];
+ static readonly string[] Scopes={"Today","7 days","Recorded"},Corners={"Free","Top left","Top right","Bottom left","Bottom right"};
+ // The dashboard can open temporarily while the taskbar number stays active.
+ bool UsesDashboard=>service.Settings.Layout is "Dashboard" or "Taskbar";
+ TaskbarCounter? taskbar;
  T Find<T>(string name)where T:Control=>this.FindControl<T>(name)!;
  TextBlock Label(string text,double size=13,string? color=null)=>new(){Text=text,FontSize=size,Foreground=color==null?Foreground:color=="#A9B6C6"&&Resources.TryGetResource("Muted",ActualThemeVariant,out var muted)?(IBrush)muted!:Brush.Parse(color)};
  public MainWindow():this(new TrackerService(new[]{"--data",Path.Combine(Path.GetTempPath(),"odometer-design-"+Guid.NewGuid().ToString("N"))})){}
@@ -55,8 +59,8 @@ public partial class MainWindow:Window {
   Find<Button>("CopyButton").Click+=async(_,_)=>await Copy();
   Find<Button>("ExportButton").Click+=async(_,_)=>await Export();
   Find<Button>("DataButton").Click+=(_,_)=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo{FileName=service.DataFolder,UseShellExecute=true});
-  Find<Button>("ExitButton").Click+=(_,_)=>{exiting=true;(Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.Shutdown();};
-  Closing+=(_,e)=>{if(!exiting&&!Program.Arguments.Contains("--smoke")){e.Cancel=true;Hide();}};
+  Find<Button>("ExitButton").Click+=(_,_)=>RequestExit();
+  Closing+=(_,e)=>{if(!exiting&&e.CloseReason==WindowCloseReason.WindowClosing&&!Program.Arguments.Contains("--smoke")){e.Cancel=true;Hide();}};
   PropertyChanged+=(_,e)=>{if(e.Property==IsVisibleProperty||e.Property==WindowStateProperty){if(IsVisible&&WindowState!=WindowState.Minimized){refresh.Start();Render();}else{refresh.Stop();Settle();StopEffects();}}};
   BindCheck("TopmostCheck",()=>service.Settings.Topmost,v=>{service.Settings.Topmost=v;Topmost=v;});
   BindCheck("PauseCheck",()=>service.Settings.Paused,v=>service.Pause(v));
@@ -70,12 +74,24 @@ public partial class MainWindow:Window {
   BuildProviders();BuildFonts();BuildThemes();BuildWidgetSettings();ApplyTheme();
   refresh.Tick+=(_,_)=>Render();
   motion.Tick+=(_,_)=>{double t=Math.Clamp(clock.Elapsed.TotalMilliseconds/300,0,1);shown=from+(long)(((decimal)target-from)*(decimal)(1-Math.Pow(1-t,3)));Paint(shown);if(t>=1)motion.Stop();};
-  Opened+=(_,_)=>{SetLayout(service.Settings.Layout);Render();if(Program.Arguments.Contains("--smoke")&&!Program.Arguments.Contains("--inspect"))DispatcherTimer.RunOnce(()=>FinishSmoke(),TimeSpan.FromSeconds(4));};
+  if(OperatingSystem.IsWindows()&&service.Settings.Layout=="Taskbar"){ShowActivated=false;Opacity=0;ShowInTaskbar=false;}
+  Opened+=FirstOpen;
+  Closed+=(_,_)=>StopTaskbar();
   KeyDown+=(_,e)=>{if((e.KeyModifiers&(KeyModifiers.Control|KeyModifiers.Meta))==0)return;if(e.Key==Key.T){SetLayout("Tiny");e.Handled=true;}if(e.Key==Key.Escape){SetLayout("Dashboard");e.Handled=true;}};
   SizeChanged+=(_,_)=>{Find<UniformGrid>("ThemeGallery").Columns=Bounds.Width<920?4:5;ArrangeStudio();ArrangeAnalytics();UpdateWindowShape();};
   PropertyChanged+=(_,e)=>{if(e.Property.Name==nameof(RenderScaling))UpdateWindowShape();};
   effects.Tick+=(_,_)=>StepEffects();
   initializing=false;refresh.Start();
+ }
+ void FirstOpen(object? sender,EventArgs e){
+  Opened-=FirstOpen;
+  SetLayout(service.Settings.Layout);
+  if(taskbar!=null){Opacity=1;ShowInTaskbar=true;ShowActivated=true;}
+  if(Program.Arguments.Contains("--smoke")&&!Program.Arguments.Contains("--inspect"))DispatcherTimer.RunOnce(()=>FinishSmoke(),TimeSpan.FromSeconds(4));
+ }
+ void StopTaskbar(){
+  taskbar?.Stop();
+  taskbar=null;
  }
  void BindCheck(string name,Func<bool> get,Action<bool> set){var box=Find<CheckBox>(name);box.IsChecked=get();box.IsCheckedChanged+=(_,_)=>{if(initializing)return;set(box.IsChecked==true);service.Save();Render();};}
  void Navigate(string name){
@@ -124,7 +140,7 @@ public partial class MainWindow:Window {
  string ResolveFont(string name)=>fonts.Any(f=>f.Name==name)?name:"Inter";
  void ApplyTheme(){
   var theme=Themes.All.FirstOrDefault(t=>t.Name==service.Settings.Theme)??Themes.All[0];
-  Background=service.Settings.Layout=="Dashboard"?Brush.Parse(theme.Canvas):Brushes.Transparent;Foreground=Brush.Parse(theme.Text);
+  Background=UsesDashboard?Brush.Parse(theme.Canvas):Brushes.Transparent;Foreground=Brush.Parse(theme.Text);
   Find<Grid>("Dashboard").Background=Brush.Parse(theme.Canvas);
   foreach(var pair in new[]{("Canvas",theme.Canvas),("Surface",theme.Surface),("Text",theme.Text),("Muted",theme.Muted),("Accent",theme.Accent),("Signal",theme.Signal),("Stroke",theme.Stroke)})Resources[pair.Item1]=Brush.Parse(pair.Item2);
   foreach(string name in new[]{"Total","WidgetNumber","NumberPreview"})Find<TextBlock>(name).Foreground=Brush.Parse(EffectiveInk(theme,service.Settings.NumberInk));
@@ -142,7 +158,11 @@ public partial class MainWindow:Window {
  }
  public void SetLayout(string requested){
   StopEffects();
-  bool wasSmall=service.Settings.Layout!="Dashboard";string layout=Layouts.Contains(requested)?requested:"Dashboard";Settle();service.Settings.Layout=layout;bool full=layout=="Dashboard",tiny=layout=="Tiny";
+  bool wasSmall=!UsesDashboard;string layout=Layouts.Contains(requested)?requested:"Dashboard";Settle();service.Settings.Layout=layout;bool full=UsesDashboard,tiny=layout=="Tiny";
+  if(layout=="Taskbar"){
+   Hide();
+   taskbar??=new TaskbarCounter(service,Reveal);
+  }else StopTaskbar();
   Find<Grid>("Dashboard").IsVisible=full;Find<Border>("Widget").IsVisible=!full;Find<Grid>("WidgetHeader").IsVisible=!tiny;Find<StackPanel>("WidgetDetails").IsVisible=!tiny;Find<StackPanel>("TinyActions").IsVisible=tiny;
   SystemDecorations=full?SystemDecorations.Full:SystemDecorations.None;CanResize=full;
   MinWidth=full?760:tiny?220:320;MinHeight=full?540:tiny?52:140;
@@ -156,9 +176,9 @@ public partial class MainWindow:Window {
   bool was=initializing;initializing=true;Find<ComboBox>("LayoutChoice").SelectedItem=layout;initializing=was;
   service.Save();numberContext="";ApplyTheme();Render();Place();UpdateWindowShape();
  }
- void Place(){if(service.Settings.Layout=="Dashboard"||service.Settings.Corner=="Free")return;var screen=Screens.ScreenFromWindow(this);if(screen==null)return;var area=screen.WorkingArea;double scale=screen.Scaling;bool right=service.Settings.Corner.EndsWith("right"),bottom=service.Settings.Corner.StartsWith("Bottom");Position=new PixelPoint(right?area.Right-(int)(Width*scale)-12:area.X+12,bottom?area.Bottom-(int)(Height*scale)-12:area.Y+12);}
+ void Place(){if(UsesDashboard||service.Settings.Corner=="Free")return;var screen=Screens.ScreenFromWindow(this);if(screen==null)return;var area=screen.WorkingArea;double scale=screen.Scaling;bool right=service.Settings.Corner.EndsWith("right"),bottom=service.Settings.Corner.StartsWith("Bottom");Position=new PixelPoint(right?area.Right-(int)(Width*scale)-12:area.X+12,bottom?area.Bottom-(int)(Height*scale)-12:area.Y+12);}
  public void Reveal(){Show();WindowState=WindowState.Normal;Activate();Render();}
- public void RequestExit(){exiting=true;(Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.Shutdown();}
+ public void RequestExit(){exiting=true;StopTaskbar();(Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.Shutdown();}
  Tokens Current(Snapshot snapshot)=>Convenience.Total(snapshot,service.Settings.Scope);
  void Render(){
   if(!IsVisible||WindowState==WindowState.Minimized)return;
@@ -177,7 +197,7 @@ public partial class MainWindow:Window {
   RenderWidget(snapshot,total);
   Find<Border>("AllowancePanel").IsVisible=service.Settings.Enabled.GetValueOrDefault("Codex");
   foreach(var provider in service.Providers)providerStatus[provider.Name].Text=(service.Settings.Enabled.GetValueOrDefault(provider.Name)?provider.Snapshot.Status:"Not selected")+" · "+provider.Snapshot.Recorded.Total.ToString("N0")+" recorded tokens";
-  if(page=="Overview"&&service.Settings.Layout=="Dashboard"){
+  if(page=="Overview"&&UsesDashboard){
    RenderAllowance(snapshot.Quota);
    Find<TextBlock>("LastReport").Text=snapshot.LastEvent==default?"No local token report received yet":"Last token report · "+snapshot.LastEvent.ToLocalTime().ToString("ddd, MMM d · h:mm tt");
    string key=DateTime.Today.ToString("yyyy-MM-dd")+"|"+service.Settings.Scope+"|"+total.Total+"|"+context+"|"+snapshot.Status+"|"+snapshot.Models.Count;
@@ -201,7 +221,28 @@ public partial class MainWindow:Window {
  static string Short(long n)=>n>=1000000000?(n/1e9).ToString("0.0")+"B":n>=1000000?(n/1e6).ToString("0.0")+"M":n>=1000?(n/1e3).ToString("0.0")+"K":n.ToString("N0");
  async void FinishSmoke(){
   try{
+   if(Layouts.Contains("Taskbar")!=OperatingSystem.IsWindows())throw new Exception("Taskbar mode must be available only on Windows");
    foreach(string layout in Layouts){
+    if(layout=="Taskbar"){
+     VerifyTaskbarPlacement();
+     var before=service.Settings;
+     string corner=before.Corner,scope=before.Scope;
+     bool topmost=before.Topmost;
+     string? mode=before.WidgetBackground;
+     SetLayout(layout);await Task.Delay(200);
+     if(taskbar==null||taskbar.ShowInTaskbar||taskbar.ShowActivated||taskbar.SystemDecorations!=SystemDecorations.None||
+        taskbar.Background is not ISolidColorBrush background||background.Color.A!=0||taskbar.Content is not TextBlock digits||
+        digits.Text!=Current(service.Combined()).Total.ToString("N0"))throw new Exception("Taskbar needs only the exact number on a clear surface");
+     if(IsVisible||refresh.IsEnabled||motion.IsEnabled||effects.IsEnabled)throw new Exception("Taskbar left desktop UI running");
+     var saved=System.Text.Json.JsonSerializer.Deserialize<Preferences>(File.ReadAllText(Path.Combine(service.DataFolder,"preferences.json")))!;
+     if(saved.Layout!="Taskbar"||saved.Corner!=corner||saved.Topmost!=topmost||saved.Scope!=scope||saved.WidgetBackground!=mode)throw new Exception("Taskbar preference round trip failed");
+     Reveal();await Task.Delay(160);UpdateLayout();
+     if(!IsVisible||!Find<Grid>("Dashboard").IsVisible||service.Settings.Layout!="Taskbar"||Find<TextBlock>("Total").Text!=Current(service.Combined()).Total.ToString("N0"))throw new Exception("Taskbar could not reopen dashboard");
+     VerifyWindowShape("Dashboard");
+     SetLayout("Dashboard");
+     if(taskbar!=null)throw new Exception("Taskbar overlay survived a layout change");
+     continue;
+    }
     SetLayout(layout);await Task.Delay(160);UpdateLayout();
     VerifyWindowShape(layout);
     if(Find<Grid>("Dashboard").IsVisible!=(layout=="Dashboard"))throw new Exception("Layout visibility failed");

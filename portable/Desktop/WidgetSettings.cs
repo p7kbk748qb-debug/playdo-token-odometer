@@ -17,7 +17,7 @@ public partial class MainWindow {
  }
  void RenderWidget(Snapshot snapshot,Tokens total){
   string layout=service.Settings.Layout;
-  if(layout=="Dashboard"||layout=="Tiny")return;
+  if(UsesDashboard||layout=="Tiny")return;
   var options=layout=="Mini"?service.Settings.Mini:service.Settings.Compact;
   bool quota=service.Settings.ShowAllowance&&service.Settings.Enabled.GetValueOrDefault("Codex");
   Find<TextBlock>("WidgetBreakdown").IsVisible=options.ShowBreakdown;

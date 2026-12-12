@@ -16,7 +16,7 @@ public partial class App:Application {
    InstanceGate.OpenRequested=()=>Avalonia.Threading.Dispatcher.UIThread.Post(window.Reveal);
    var menu=new NativeMenu();
    var open=new NativeMenuItem("Open odometer");open.Click+=(_,_)=>window.Reveal();menu.Add(open);
-   foreach(string layout in new[]{"Dashboard","Compact","Mini","Tiny"}){var item=new NativeMenuItem(layout);item.Click+=(_,_)=>{window.SetLayout(layout);window.Reveal();};menu.Add(item);}
+   foreach(string layout in MainWindow.Layouts){var item=new NativeMenuItem(layout);item.Click+=(_,_)=>{window.SetLayout(layout);if(layout!="Taskbar")window.Reveal();};menu.Add(item);}
    menu.Add(new NativeMenuItemSeparator());var exit=new NativeMenuItem("Exit");exit.Click+=(_,_)=>window.RequestExit();menu.Add(exit);
    var tray=new TrayIcon{Icon=new WindowIcon(AssetLoader.Open(new Uri("avares://PlayDoTokenOdometer/Assets/app.ico"))),ToolTipText="PlayDo’s Token Odometer",Menu=menu,IsVisible=true};
    tray.Clicked+=(_,_)=>window.Reveal();TrayIcon.SetIcons(this,new TrayIcons{tray});

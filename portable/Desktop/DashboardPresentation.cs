@@ -86,7 +86,7 @@ public partial class MainWindow {
  }
  void StartEffects(bool fade){
   StopEffects();
-  if(!service.Settings.Effects||service.Settings.ReduceMotion||!IsVisible||service.Settings.Layout!="Dashboard"){StopEffects();return;}
+  if(!service.Settings.Effects||service.Settings.ReduceMotion||!IsVisible||!UsesDashboard){StopEffects();return;}
   fading=fade;chartAnimating=page=="Overview";effectClock.Restart();if(fade)Find<StackPanel>("PageContent").Opacity=.88;if(chartAnimating)foreach(var scale in chartScales)scale.ScaleY=.08;effects.Start();
  }
  void StepEffects(){

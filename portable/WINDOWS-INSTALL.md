@@ -25,3 +25,13 @@ If you already opened the new app, exit it and use a new data directory for the 
 The new data folder is **%LOCALAPPDATA%\PlayDo\TokenOdometer\Desktop**. You can use **--data "D:\OdometerData"** to choose a separate writable folder. Keep this folder private. The original cache is not modified.
 
 After verifying the new app, unpin the previous executable and pin the new running app through Windows. Its executable path and multi-file runtime must remain together. Closing the window keeps tracking in the tray; Exit stops collection.
+
+## Taskbar mode
+
+**Windows preview.** This feature is available in development builds only. The v0.7.0 installer does not include it.
+
+Choose **Taskbar** from the dashboard’s layout menu or the app’s tray menu. The exact token count for your selected period and providers appears just left of the system tray on your primary screen. The transparent overlay uses empty taskbar space without reserving room or leaving a widget on your desktop.
+
+Click the number to open the dashboard. Closing the dashboard leaves the counter running. Choose another layout to turn off Taskbar mode.
+
+The number hides when the taskbar is hidden, covered, unavailable or too crowded. You can still open the dashboard from the tray icon or the same shortcut you used to launch the app.

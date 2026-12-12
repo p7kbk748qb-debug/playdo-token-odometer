@@ -35,5 +35,6 @@ if(-not $state.WidgetBackgroundChecks){throw 'Widget background mode checks miss
 if(-not $state.WindowTransparencyChecks){throw 'Window-layer transparency checks missing'}
 if(-not $state.FontDropdownChecks -or -not $state.DashboardChecks){throw 'Interactive font or dashboard regression checks missing'}
 foreach($name in @('appearance.png','appearance-overview.png','appearance-studio-look.png','appearance-studio-ink.png','appearance-providers.png','appearance-settings.png','portable-tiny.png','window-transparent.png','widget-glass.png')){if(-not (Test-Path (Join-Path $check $name))){throw "Missing native render: $name"}}
-"PASS native window, four layouts, provider sum, font popup recycling, dashboard, saved looks, counter ink, legacy settings, reduced motion and hidden timers"
+if($IsWindows -and 'Taskbar' -notin $state.Layouts){throw 'Windows Taskbar layout missing'}
+"PASS native window, platform layouts, provider sum, font popup recycling, dashboard, saved looks, counter ink, legacy settings, reduced motion and hidden timers"
 "Evidence: $check"

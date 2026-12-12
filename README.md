@@ -28,7 +28,8 @@ Screenshots use synthetic reports. They do not contain the owner’s usage histo
 - **Saved looks.** Open Appearance, choose a preset, then set the interface font, number font, number ink and face detail. Give the combination a name and choose **Save look**. Select a saved look and choose **Apply** to bring it back.
 - **Counter faces.** Use the preset’s finish or choose Plain, Scale, Grid, Rules or Dots on the dashboard. Number ink also carries into Compact, Mini and Tiny.
 - **Font variety:** choose installed serif, sans, monospace and display families. Every name previews its own typeface, including the selected font. Interface and number fonts are independent.
-- **Four layouts:** Dashboard, Compact, Mini and a 300 × 68 DIP Tiny counter.
+- **Desktop layouts.** Choose Dashboard, Compact, Mini or the 300 × 68 DIP Tiny counter.
+- **[Taskbar mode](portable/WINDOWS-INSTALL.md#taskbar-mode) (Windows preview).** Show just the exact total beside the system tray. Click the number to open the dashboard. Available in development builds only.
 - **Desktop controls:** Solid, tinted Glass or fully Clear backgrounds, always-on-top, corner placement, and drag-to-move widgets. Change backgrounds in Settings or the widget’s right-click menu.
 - **Independent Mini/Compact contents:** allowance bars, reset times, input/output, top model and activity status.
 - **Motion you control:** optional count-up animation with a Reduce motion override. Hidden windows stop UI refresh and animation.

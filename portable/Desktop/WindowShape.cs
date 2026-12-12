@@ -12,7 +12,7 @@ public partial class MainWindow {
  void UpdateWindowShape(){
   if(!OperatingSystem.IsWindows())return;
   var handle=this.TryGetPlatformHandle()?.Handle??IntPtr.Zero;if(handle==IntPtr.Zero)return;
-  bool full=service.Settings.Layout=="Dashboard";
+  bool full=UsesDashboard;
   int width=(int)Math.Ceiling(ClientSize.Width*RenderScaling),height=(int)Math.Ceiling(ClientSize.Height*RenderScaling),diameter=(int)Math.Round(28*RenderScaling);
   string key=handle+":"+(full?"dashboard":width+":"+height+":"+diameter);if(windowShape==key)return;windowShape=key;
   if(full){SetWindowRgn(handle,IntPtr.Zero,true);return;}

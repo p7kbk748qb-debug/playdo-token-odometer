@@ -7,6 +7,17 @@ using System.Text.Json;
 
 namespace PlayDo.Desktop;
 public partial class MainWindow {
+ static void VerifyTaskbarPlacement(){
+  var screen=new PixelRect(0,0,2560,1440);
+  var bar=new PixelRect(0,1368,2560,72);
+  var tray=new PixelRect(2240,1368,320,72);
+  PixelPoint? point=TaskbarCounter.Place(screen,bar,tray,1800,120,28,1.5);
+  if(point is not { } p||p.X+180>=tray.X||p.X<1800||p.Y+21!=1404)throw new Exception("Taskbar DPI alignment failed");
+  if(TaskbarCounter.Place(screen,bar,tray,2100,120,28,1.5)!=null||
+     TaskbarCounter.Place(screen,new PixelRect(0,1438,2560,72),tray,1200,120,28,1.5)!=null||
+     TaskbarCounter.Place(screen,bar,default,1200,120,28,1.5)!=null)
+   throw new Exception("Taskbar must yield to app buttons, auto-hide and missing tray");
+ }
  void CaptureSurface(string path){
   StopEffects();UpdateLayout();var root=Find<Grid>("Root");
   using var bitmap=new RenderTargetBitmap(new PixelSize((int)root.Bounds.Width,(int)root.Bounds.Height),new Vector(96,96));bitmap.Render(root);bitmap.Save(path);

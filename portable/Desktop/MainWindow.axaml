@@ -19,7 +19,7 @@
      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
       <Button x:Name="QuickMini" Classes="ghost" Content="Mini" ToolTip.Tip="Switch to the Mini widget"/>
       <Button x:Name="QuickTiny" Classes="ghost" Content="Tiny" ToolTip.Tip="Switch to the Tiny widget"/>
-      <ComboBox x:Name="LayoutChoice" Width="124" MinHeight="32" AutomationProperties.Name="Window layout" ToolTip.Tip="Switch between Dashboard, Compact, Mini and Tiny"/>
+      <ComboBox x:Name="LayoutChoice" Width="124" MinHeight="32" AutomationProperties.Name="Window layout" ToolTip.Tip="Choose a dashboard or widget layout"/>
      </StackPanel>
     </Grid>
    </Border>
