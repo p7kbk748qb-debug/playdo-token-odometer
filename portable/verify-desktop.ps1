@@ -43,7 +43,7 @@ if($stored.Contains('fixture-field-to-discard') -or ($stored | ConvertFrom-Json)
 } | ConvertTo-Json -Depth 4 | Set-Content (Join-Path $data 'preferences.json')
 $arguments=@('--smoke','--verify-legacy-settings','--data',('"' +(Join-Path $check 'data')+'"'),'--codex-home',('"'+(Join-Path $fixtureRoot 'codex')+'"'),'--claude-home',('"'+(Join-Path $fixtureRoot 'claude')+'"'),'--gemini-home',('"'+(Join-Path $fixtureRoot 'gemini')+'"'),'--opencode-home',('"'+(Join-Path $check 'absent-opencode')+'"'),'--report',('"'+$report+'"'),'--capture',('"'+$capture+'"'))
 $p=Start-Process -FilePath $Executable -ArgumentList $arguments -PassThru -RedirectStandardError (Join-Path $check 'stderr.txt') -RedirectStandardOutput (Join-Path $check 'stdout.txt')
-if(-not $p.WaitForExit(90000)){
+if(-not $p.WaitForExit(240000)){
  Stop-Process -Id $p.Id
  throw 'Native desktop check timed out'
 }

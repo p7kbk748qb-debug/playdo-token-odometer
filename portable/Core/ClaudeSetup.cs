@@ -23,7 +23,8 @@ public sealed record ClaudeSetup {
 public static partial class ClaudeAllowance {
  const string BackupName="claude-statusline-backup.json";
  sealed record Backup(string Id,string Settings,string Receiver,string? Original,bool CreatedFile){
-  public string Installed()=>Receiver+" --connection "+Id+(Original==null?"":" --forward | "+Original);
+  public string Prefix()=>Receiver+" --connection "+Id+(Original==null?"":" --forward | ");
+  public string Installed()=>Prefix()+Original;
  }
 
  static Backup? ReadBackup(string dataFolder){
@@ -85,7 +86,8 @@ public static partial class ClaudeAllowance {
    Revision=raw==null?"":Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)))};
   if(backup!=null){
    if(backup.Settings!=path)return view with{Status="Another Claude folder is connected",Details="Return to the previous Claude folder to disconnect it first."};
-   if(original!=backup.Installed())return view with{CanDisconnect=true,Status="Status line changed",Details="Disconnect clears the local backup and usage report. Your current Claude settings will be kept."};
+   bool wrapped=backup.Original!=null&&original!=null&&original.StartsWith(backup.Prefix(),StringComparison.Ordinal)&&original.Length>backup.Prefix().Length;
+   if(!wrapped&&original!=backup.Installed())return view with{CanDisconnect=true,Status="Status line changed",Details="Disconnect clears the local backup and usage report. Your current Claude settings will be kept."};
    return view with{CanDisconnect=true,Connected=true,Status="Connected",Details=Read(start.Data)==null
     ?"Waiting for an eligible Claude Code response. Restart Claude Code if needed. Token counting works without an allowance report."
     :"Local allowance report received. Disconnect restores your previous status line and removes the report."};
@@ -117,7 +119,7 @@ public static partial class ClaudeAllowance {
     if(line==null)settings["statusLine"]=line=new JsonObject{["type"]="command"};
     line["command"]=backup.Installed();
    }else if(current.Connected){
-    if(backup!.Original!=null)line!["command"]=backup.Original;
+    if(backup!.Original!=null)line!["command"]=line["command"]!.GetValue<string>()[backup.Prefix().Length..];
     else if(line!.Count==2)settings.Remove("statusLine");
     else line.Remove("command");
    }
