@@ -51,7 +51,7 @@
       </Border>
       <Grid x:Name="AnalyticsGrid" ColumnDefinitions="1.4*,20,*" RowDefinitions="Auto,Auto">
        <Border x:Name="ChartPanel" Classes="report"><StackPanel Spacing="14"><Grid ColumnDefinitions="*,Auto"><TextBlock Text="Daily usage" Classes="sectionHeading"/><TextBlock x:Name="ChartTotal" Grid.Column="1" Classes="caption" VerticalAlignment="Center"/></Grid><Grid x:Name="DayChart" Height="153"/><TextBlock x:Name="ChartNote" Classes="caption" TextWrapping="Wrap"/></StackPanel></Border>
-       <Border x:Name="AllowancePanel" Grid.Column="2" Classes="report"><StackPanel Spacing="14"><TextBlock Text="Codex allowance" Classes="sectionHeading"/><StackPanel x:Name="AllowanceRows" Spacing="16"/><TextBlock x:Name="AllowanceText" Classes="caption" TextWrapping="Wrap"/><TextBlock Text="Account snapshot · separate from tokens" Classes="caption" TextWrapping="Wrap"/></StackPanel></Border>
+       <Border x:Name="AllowancePanel" Grid.Column="2" Classes="report"><StackPanel Spacing="12"><TextBlock Text="Plan limits" Classes="sectionHeading"/><StackPanel x:Name="AllowanceRows" Spacing="16"/></StackPanel></Border>
       </Grid>
       <StackPanel Spacing="10">
        <Grid ColumnDefinitions="*,Auto">
@@ -102,6 +102,7 @@
       </StackPanel>
      </StackPanel>
      <StackPanel x:Name="SettingsPage" IsVisible="False" Spacing="24">
+      <StackPanel x:Name="TaskbarSettingsHost" Spacing="18"/>
       <Border Classes="report"><StackPanel Spacing="14">
        <TextBlock Text="Desktop widget" Classes="sectionHeading"/>
        <Grid ColumnDefinitions="*,16,*">

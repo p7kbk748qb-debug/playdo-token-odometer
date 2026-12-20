@@ -13,6 +13,7 @@ public sealed class WidgetOptions {
 public sealed record AppearanceLook(string Name,string Theme,string Font,string NumberFont,string? NumberInk,string? FaceDetail=null);
 
 public sealed class Preferences {
+ public TaskbarOptions Taskbar {get;set;}=new();
  public WidgetOptions Mini {get;set;}=new();
  public WidgetOptions Compact {get;set;}=new(){ShowReset=true,ShowBreakdown=true,ShowModel=true};
  public string Theme {get;set;}="Graphite";
@@ -60,6 +61,7 @@ public sealed class TrackerService:IDisposable {
   bool existing=File.Exists(settingsPath);
   try{Settings=existing?JsonSerializer.Deserialize<Preferences>(File.ReadAllText(settingsPath))??new():new();}catch{Settings=new();Note="Preferences could not be read; defaults are active. The original file was kept.";}
   Settings.Enabled??=new();Settings.Roots??=new();
+  Settings.Taskbar??=new();Settings.Taskbar.Normalize();
   Settings.Mini??=new();Settings.Compact??=new(){ShowReset=true,ShowBreakdown=true,ShowModel=true};
   var defaults=new Dictionary<string,string>{
    ["Codex"]=Option(args,"--codex-home")??Environment.GetEnvironmentVariable("CODEX_HOME")??Path.Combine(home,".codex"),
@@ -95,6 +97,26 @@ public sealed class TrackerService:IDisposable {
    Note="Could not save preferences. Check that the data folder is writable and has free space, then retry.";
    return false;
   }
+ }
+ // Called only by the UI thread. Read the small Claude report off-thread, even
+ // when the dashboard is closed. No watcher or extra provider session required.
+ Task<Quota?>? claudeRead;
+ Quota? claudeReport;
+ long nextClaudeRead;
+ public Quota? Allowance(string provider){
+  if(!Settings.Enabled.GetValueOrDefault(provider))return null;
+  if(provider=="Codex")return Providers.First(p=>p.Name=="Codex").Snapshot.Quota;
+  if(provider!="Claude Code")return null;
+  if(claudeRead is {IsCompleted:true} done){
+   if(done.IsFaulted)_=done.Exception;
+   claudeReport=done.IsCompletedSuccessfully?done.Result:null;
+   claudeRead=null;
+  }
+  if(claudeRead==null&&Environment.TickCount64>=nextClaudeRead){
+   nextClaudeRead=Environment.TickCount64+2000;
+   claudeRead=Task.Run(()=>ClaudeAllowance.Read(DataFolder));
+  }
+  return claudeReport;
  }
  public Snapshot Combined(){
   var s=new Snapshot{Status="No providers selected"};int count=0;

@@ -3,7 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Interactivity;
+using Avalonia.VisualTree;
 using System.Text.Json;
+using PlayDo.Odometer;
 
 namespace PlayDo.Desktop;
 public partial class MainWindow {
@@ -193,8 +195,19 @@ public partial class MainWindow {
   service.Settings.Theme="Paper";ApplyTheme();Render();if(capture!=null)CaptureSurface(Path.Combine(Path.GetDirectoryName(capture)!,"dashboard-light.png"));
   service.Settings.Theme=originalTheme;ApplyTheme();Width=1080;Height=780;await Task.Delay(180);ArrangeAnalytics();Render();
   bool codex=service.Settings.Enabled.GetValueOrDefault("Codex");service.Settings.Enabled["Codex"]=false;lastModels="";Render();UpdateLayout();
-  if(Find<Grid>("AnalyticsGrid").ColumnDefinitions.Count!=1||Find<Border>("AllowancePanel").IsVisible)throw new Exception("Codex-off chart should use the full width without quota");
+  bool claude=service.Settings.Enabled.GetValueOrDefault("Claude Code");
+  if(claude&&Program.Arguments.Contains("--verify-legacy-settings")){
+   var limits=service.Allowance("Claude Code");
+   var reading=AllowanceWindows.Select(limits,"Auto",DateTimeOffset.UtcNow);
+   if(reading==null||AllowanceWindows.Percent(reading,true)!=70||
+      !Find<StackPanel>("AllowanceRows").GetVisualDescendants().OfType<TextBlock>().Any(t=>t.Text=="70% left"))
+    throw new Exception("Claude allowance was not rendered independently of Codex");
+  }
+  if(Find<Border>("AllowancePanel").IsVisible!=claude)throw new Exception("Claude-only plan limits disappeared");
+  if(service.Allowance("Codex")!=null)throw new Exception("Disabled Codex leaked an allowance");
   if(capture!=null)CaptureSurface(Path.Combine(Path.GetDirectoryName(capture)!,"dashboard-codex-off.png"));
-  service.Settings.Enabled["Codex"]=codex;lastModels="";Render();
+  service.Settings.Enabled["Claude Code"]=false;lastModels="";Render();UpdateLayout();
+  if(Find<Grid>("AnalyticsGrid").ColumnDefinitions.Count!=1||Find<Border>("AllowancePanel").IsVisible)throw new Exception("Chart should fill the width with both providers off");
+  service.Settings.Enabled["Claude Code"]=claude;service.Settings.Enabled["Codex"]=codex;lastModels="";Render();
  }
 }

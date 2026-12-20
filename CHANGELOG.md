@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0 — 2026-12-20
+
+- Windows Taskbar mode now responds to changes in available space as apps open or close. The counter animates increases and respects Reduce motion.
+- Add short, labeled Codex and Claude Code bars in Settings. Adjust the window, colors, size, order and motion. The default view shows the percentage remaining and prefers the five-hour window when available.
+- Overview separates each provider’s reported plan limits from the token total. See the reset time, report age and unavailable readings.
+- Claude Code allowance reporting is optional. Review the status line setup in Settings before connecting. Existing profiles keep their number-only layout until bars are enabled.
+
 ## 0.8.0 — 2026-12-12
 
 - Added Taskbar mode on Windows. Select **Taskbar** in the layout menu or tray menu for a live, number-only counter beside the system tray. Click the number to open the dashboard. Closing it leaves the counter running.

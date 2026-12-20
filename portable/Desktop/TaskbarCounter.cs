@@ -1,7 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using Avalonia;
-using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
@@ -16,18 +15,24 @@ namespace PlayDo.Desktop;
 // Never reparent to or modify Explorer. If the tray can't be located, leave the taskbar alone.
 internal sealed class TaskbarCounter:Window {
  readonly TrackerService service;
+ readonly TaskbarFace face=new();
+ readonly CounterMotion motion=new();
+ readonly TaskbarMeasurements scans=new();
+ readonly TaskbarClearance clearance=new();
  readonly DispatcherTimer timer=new(){Interval=TimeSpan.FromSeconds(1)};
- readonly TextBlock digits=new(){
-  FontFamily=new FontFamily("Segoe UI"),FontSize=14,FontWeight=FontWeight.SemiBold,
-  HorizontalAlignment=Avalonia.Layout.HorizontalAlignment.Center,
-  VerticalAlignment=Avalonia.Layout.VerticalAlignment.Center,
-  Foreground=Brushes.White
- };
- record struct Anchor(nint Handle,PixelRect Bar,PixelRect Tray,PixelRect Buttons);
- Anchor? measured;
+ readonly DispatcherTimer batch=new(){Interval=TimeSpan.FromMilliseconds(50)};
+ readonly DispatcherTimer followUp=new(){Interval=TimeSpan.FromMilliseconds(360)};
+ readonly WinEvent callback;
+ readonly List<nint> hooks=[];
+ nint movementHook;
+ record struct Anchor(nint Handle,uint Process,PixelRect Bar,PixelRect Tray,PixelRect Buttons);
+ Anchor? anchor;
+ double scale;
  long nextCheck;
- int occupied;
- bool checking;
+ bool light,stopped,framePending,hasData;
+ int number;
+ TaskbarRow? codex,claude;
+ int? measuredHost;
 
  internal TaskbarCounter(TrackerService tracker,Action open){
   service=tracker;
@@ -36,98 +41,233 @@ internal sealed class TaskbarCounter:Window {
   SystemDecorations=SystemDecorations.None;
   WindowStartupLocation=WindowStartupLocation.Manual;
   Background=Brushes.Transparent;TransparencyLevelHint=[WindowTransparencyLevel.Transparent];
-  Avalonia.Controls.Documents.TextElement.SetFontFeatures(digits,new FontFeatureCollection{new FontFeature{Tag="tnum",Value=1}});
-  Content=digits;Cursor=new Cursor(StandardCursorType.Hand);
+  Content=face;Cursor=new Cursor(StandardCursorType.Hand);
   PointerReleased+=(_,e)=>{if(e.InitialPressMouseButton==MouseButton.Left)open();};
-  Closing+=(_,e)=>{if(timer.IsEnabled&&e.CloseReason==WindowCloseReason.WindowClosing){e.Cancel=true;open();}};
-  Closed+=(_,_)=>timer.Stop();
+  Closing+=(_,e)=>{if(!stopped&&e.CloseReason==WindowCloseReason.WindowClosing){e.Cancel=true;open();}};
+  Closed+=(_,_)=>Release();
   timer.Tick+=(_,_)=>Refresh();
-  timer.Start();Refresh();
+  batch.Tick+=(_,_)=>{batch.Stop();CheckShell();};
+  followUp.Tick+=(_,_)=>{followUp.Stop();scans.Invalidate();CheckShell();};
+  callback=OnShellEvent;
+  // Out-of-context events run on this dispatcher. Never hook another process in-process.
+  Hook(3,3);                    // EVENT_SYSTEM_FOREGROUND
+  Hook(0x8000,0x8004);          // object create, destroy, show, hide, reorder
+  Win32Properties.AddWndProcHookCallback(this,WindowMessage);
+  Screens.Changed+=DisplayChanged;
+  timer.Start();
+  Refresh();
  }
 
- internal void Stop(){timer.Stop();Close();}
+ internal void Stop(){Release();Close();}
 
- void UpdateNumber(){
+ void Release(){
+  if(stopped)return;
+  stopped=true;timer.Stop();batch.Stop();followUp.Stop();motion.Settle();
+  Screens.Changed-=DisplayChanged;
+  foreach(var hook in hooks)UnhookWinEvent(hook);
+  hooks.Clear();
+  if(movementHook!=0)UnhookWinEvent(movementHook);
+ }
+
+ void Hook(uint first,uint last){
+  var hook=SetWinEventHook(first,last,0,callback,0,0,2); // WINEVENT_SKIPOWNPROCESS
+  if(hook!=0)hooks.Add(hook);
+ }
+
+ void OnShellEvent(nint hook,uint kind,nint window,int objectId,int child,uint thread,uint time){
+  if(stopped||window==0)return;
+  // Foreground changes need a coverage check. They do not move buttons by themselves.
+  if(kind==3){if(!batch.IsEnabled)batch.Start();return;}
+  bool shell=anchor is { } a&&(window==a.Handle||IsChild(a.Handle,window));
+  if(!shell){
+   // Ignore control churn, tooltips and owned flyouts that have no taskbar button.
+   if(objectId!=0||child!=0||kind>=0x8004||GetAncestor(window,2)!=window)return;
+   int style=GetWindowLong(window,-20); // GWL_EXSTYLE
+   if((style&0x40000)==0&&((style&0x80)!=0||GetWindow(window,4)!=0))return;
+  }
+  // An Explorer animation can publish many location events. Only its first and last
+  // need UIA scans. Keep checking the inexpensive native bounds during the burst.
+  if(kind!=0x800B||!followUp.IsEnabled)scans.Invalidate();
+  if(!batch.IsEnabled)batch.Start();
+  followUp.Stop();followUp.Start();
+ }
+
+ nint WindowMessage(nint window,uint message,nint wParam,nint lParam,ref bool handled){
+  if(message==0x007e||message==0x0218&&(wParam==7||wParam==18)) // WM_DISPLAYCHANGE or resume
+   ResetShell();
+  return 0;
+ }
+
+ void DisplayChanged(object? sender,EventArgs args)=>ResetShell();
+ void ResetShell(){
+  if(stopped)return;
+  anchor=null;scans.Reset();clearance.Reset();measuredHost=null;
+  if(!batch.IsEnabled)batch.Start();
+ }
+
+ internal void Refresh(){
+  if(stopped)return;
   // Read existing provider snapshots without rebuilding the dashboard's dates and models.
-  long total=0;bool hasData=false;
+  var settings=service.Settings;
+  var options=settings.Taskbar;
+  long total=0;
+  bool hadData=hasData;
+  hasData=false;
   foreach(var provider in service.Providers){
-   if(!service.Settings.Enabled.GetValueOrDefault(provider.Name))continue;
+   if(!settings.Enabled.GetValueOrDefault(provider.Name))continue;
    var snapshot=provider.Snapshot;
    hasData|=snapshot.Recorded.Total>0;
-   total+=Convenience.Total(snapshot,service.Settings.Scope).Total;
+   total+=Convenience.Total(snapshot,settings.Scope).Total;
   }
-  var text=hasData?total.ToString("N0"):"—";
-  if(digits.Text==text)return;
-  digits.Text=text;
-  AutomationProperties.SetName(digits,text+" tokens. Open dashboard");
-  digits.Measure(Size.Infinity);
-  Width=Math.Ceiling(digits.DesiredSize.Width)+8;
+  string context=settings.Scope+"|"+string.Join(",",settings.Enabled.Where(x=>x.Value).Select(x=>x.Key));
+  bool animate=hadData&&hasData&&IsVisible&&Opacity>0&&(options.Animate??settings.Animate)&&!settings.ReduceMotion;
+  motion.Set(total,context,animate,options.DurationMs,Environment.TickCount64);
+  number=face.NumberWidth(hasData?total:null,options.FontSize);
+  if(motion.Running)number=Math.Max(number,face.NumberWidth(motion.Value,options.FontSize));
+  face.Paint(TaskbarFace.Format(hasData?motion.Value:null));
+  var now=DateTimeOffset.UtcNow;
+  TaskbarRow Row(string name,string provider,string choice)=>TaskbarRow.Create(name,choice,
+   settings.Enabled.GetValueOrDefault(provider),service.Allowance(provider),options.Remaining,now);
+  codex=options.ShowCodex?Row("Codex","Codex",options.CodexWindow):null;
+  claude=options.ShowClaude?Row("Claude","Claude Code",options.ClaudeWindow):null;
+  // The initial reading must be available even on a completely crowded taskbar.
+  if(!IsVisible)face.Apply(options,light,number,new(number,0,false),codex,claude);
+  CheckShell();
+  RequestFrame();
+ }
+
+ void RequestFrame(){
+  if(!motion.Running||framePending||!IsVisible||stopped)return;
+  framePending=true;
+  RequestAnimationFrame(Frame);
+ }
+ void Frame(TimeSpan _){
+  framePending=false;
+  if(!motion.Running||stopped||!IsVisible)return;
+  motion.Step(Environment.TickCount64);
+  face.Paint(TaskbarFace.Format(motion.Value));
+  RequestFrame();
  }
 
  // All shell coordinates are physical pixels. Size the text in DIPs and round outwards.
+ static int Gap(double scale)=>(int)Math.Ceiling(8*scale);
  internal static PixelPoint? Place(PixelRect screen,PixelRect bar,PixelRect tray,int buttonsRight,double width,double height,double scale){
-  int w=(int)Math.Ceiling(width*scale),h=(int)Math.Ceiling(height*scale),gap=(int)Math.Ceiling(6*scale);
-  if(!screen.Contains(bar)||!bar.Contains(tray)||bar.Width<=bar.Height||bar.Height<h||
+  int w=(int)Math.Ceiling(width*scale),h=(int)Math.Ceiling(height*scale),gap=Gap(scale);
+  if(w<=0||h<=0||!screen.Contains(bar)||!bar.Contains(tray)||bar.Width<=bar.Height||bar.Height<h||
      tray.Width<=0||tray.Height<=0||buttonsRight<=bar.X)return null;
   int x=tray.X-gap-w;
   return x<buttonsRight+gap?null:new PixelPoint(x,bar.Y+(bar.Height-h)/2);
  }
 
- void Refresh(){
-  UpdateNumber();
+ void CheckShell(){
+  if(stopped)return;
   var primary=Screens.Primary;
-  var anchor=Locate();
-  if(primary==null||anchor==null||!primary.Bounds.Contains(anchor.Value.Bar)){
+  var current=Locate();
+  if(primary==null||current is not { } a||!primary.Bounds.Contains(a.Bar)||!a.Bar.Contains(a.Tray)){
+   anchor=null;scans.Reset();clearance.Reset();measuredHost=null;
    Conceal();return;
   }
-  var current=anchor.Value;
-  // Keep the last safe measurement while Explorer rearranges icons on the same bar.
-  // Repeated Hide/Show would let Windows move the window back above the taskbar.
-  if(measured?.Handle!=current.Handle||measured?.Bar!=current.Bar){measured=null;Conceal();}
-  if(!checking&&(measured!=current||Environment.TickCount64>=nextCheck))MeasureButtons(current);
-  if(measured==null)return;
-  double height=Math.Min(40,Math.Floor(current.Bar.Height/primary.Scaling));
-  var point=Place(primary.Bounds,current.Bar,current.Tray,occupied,Width,height,primary.Scaling);
-  // An exposed pixel in the gap checks actual shell visibility, including full-screen apps.
-  var probe=new NativePoint(current.Tray.X-2,current.Bar.Y+current.Bar.Height/2);
-  var covering=GetAncestor(WindowFromPoint(probe),2);
-  if(point==null||height<24||(covering!=current.Handle&&covering!=TryGetPlatformHandle()?.Handle)){Conceal();return;}
+  if(anchor?.Process!=a.Process){
+   if(movementHook!=0)UnhookWinEvent(movementHook);
+   // Only Explorer's location events matter. Never monitor all desktop pointer movement.
+   movementHook=a.Process==0?0:SetWinEventHook(0x800B,0x800B,0,callback,a.Process,0,2);
+  }
+  if(anchor?.Handle!=a.Handle||anchor?.Process!=a.Process||anchor?.Bar!=a.Bar||scale!=primary.Scaling){
+   scans.Reset();clearance.Reset();measuredHost=null;scale=primary.Scaling;
+  }else if(anchor!=a)scans.Invalidate();
+  anchor=a;
+  if(Environment.TickCount64>=nextCheck){scans.Invalidate();nextCheck=long.MaxValue;}
+  if(scans.Start() is long request)MeasureButtons(a,request);
+  if(scans.Right<=0||Covered(a,primary.Bounds)){Conceal();return;}
+  PositionFace(a,primary.Bounds);
+ }
+
+ async void MeasureButtons(Anchor captured,long request){
+  // UI Automation can block on Explorer. Never wait on the UI thread or queue overlapping reads.
+  int edge=await Task.Run(()=>ReadButtons(captured));
+  if(stopped)return;
+  if(Locate()!=captured||Screens.Primary?.Scaling!=scale)scans.Invalidate();
+  long now=Environment.TickCount64;
+  if(scans.Accept(request,edge,now)){
+   if(edge>0)measuredHost=captured.Buttons.Right;
+   nextCheck=now+(edge<=0?500:15000);
+   if(OperatingSystem.IsWindows())UpdateInk();
+  }
+  // A newer request starts immediately here, with the most recent geometry.
+  CheckShell();
+ }
+
+ bool Covered(Anchor a,PixelRect screen){
+  // A flyout covering one exposed pixel is harmless. Yield to a full-screen window
+  // only when it also covers the taskbar, including its two outer edges.
+  int y=a.Bar.Y+a.Bar.Height/2;
+  nint At(int x)=>GetAncestor(WindowFromPoint(new NativePoint(x,y)),2);
+  var over=At(a.Tray.X-2);
+  if(over==0||over==a.Handle||over==TryGetPlatformHandle()?.Handle)return false;
+  return At(a.Bar.X+2)==over&&At(a.Bar.Right-3)==over&&BoundsOf(over).Contains(screen);
+ }
+
+ void PositionFace(Anchor a,PixelRect screen){
+  int height=Math.Min(40,(int)Math.Floor(a.Bar.Height/scale));
+  // Account for an expanding legacy host while the matching UIA result is in flight.
+  int growth=measuredHost is >0?Math.Max(0,a.Buttons.Right-measuredHost.Value):0;
+  int occupied=scans.Right+growth;
+  int available=(int)Math.Floor((a.Tray.X-occupied-2*Gap(scale))/scale);
+  var options=service.Settings.Taskbar;
+  int rows=(codex.HasValue?1:0)+(claude.HasValue?1:0);
+  var fit=clearance.Choose(available,height,number,rows,options,Environment.TickCount64);
+  if(fit is not { } chosen){Conceal();return;}
+  var point=Place(screen,a.Bar,a.Tray,occupied,chosen.Width,height,scale);
+  if(point==null){Conceal();return;}
+  face.Apply(options,light,number,chosen,codex,claude);
   if(Height!=height)Height=height;
+  if(Width!=chosen.Width)Width=chosen.Width;
+  if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;
+  var desired=new PixelRect(point.Value,new PixelSize((int)Math.Ceiling(chosen.Width*scale),(int)Math.Ceiling(height*scale)));
   if(!IsVisible){
    Opacity=0;Position=point.Value;Show();
-   Dispatcher.UIThread.Post(()=>{if(timer.IsEnabled&&IsVisible){Refresh();Opacity=1;}},DispatcherPriority.Loaded);
+   Dispatcher.UIThread.Post(()=>{
+    if(stopped||!IsVisible)return;
+    CheckShell();
+    if(IsVisible)Opacity=1;
+   },DispatcherPriority.Loaded);
   }
-  if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;
   // Correct the native bounds, including the minimum height imposed by Windows
   // and its initial work-area clamp. Do not activate the window or steal focus.
-  var desired=new PixelRect(point.Value,new PixelSize((int)Math.Ceiling(Width*primary.Scaling),(int)Math.Ceiling(height*primary.Scaling)));
-  var middle=new NativePoint(desired.X+desired.Width/2,probe.Y);
-  if(TryGetPlatformHandle() is { } handle&&(BoundsOf(handle.Handle)!=desired||GetAncestor(WindowFromPoint(middle),2)==current.Handle))
+  if(TryGetPlatformHandle() is { } handle&&(BoundsOf(handle.Handle)!=desired||BehindShell(handle.Handle,a.Handle)))
    SetWindowPos(handle.Handle,-1,desired.X,desired.Y,desired.Width,desired.Height,0x0010); // HWND_TOPMOST, SWP_NOACTIVATE
  }
 
- void Conceal(){if(IsVisible)Hide();}
+ static bool BehindShell(nint window,nint shell){
+  // Transparent pixels can hit-test as Explorer even when the window is on top.
+  // Check the actual z-order, with a bound in case another process rearranges it.
+  for(int i=0;i<128;i++){
+   window=GetWindow(window,3); // GW_HWNDPREV
+   if(window==0)return false;
+   if(window==shell)return true;
+  }
+  return false;
+ }
 
- async void MeasureButtons(Anchor anchor){
-  checking=true;
-  // UI Automation can block on Explorer. Never wait on the UI thread or queue overlapping reads.
-  int right=await Task.Run(()=>ReadButtons(anchor));
-  checking=false;
-  if(!timer.IsEnabled||Locate()!=anchor)return;
-  measured=anchor;occupied=right;
-  bool crowded=anchor.Tray.X-right<(Width+160)*(Screens.Primary?.Scaling??1);
-  nextCheck=Environment.TickCount64+(right<=0||crowded?3000:30000);
-  if(OperatingSystem.IsWindows())UpdateInk();
-  Refresh();
+ void Conceal(){
+  if(motion.Running){motion.Settle();face.Paint(TaskbarFace.Format(motion.Value));}
+  if(IsVisible)Hide();
  }
 
  [SupportedOSPlatform("windows")]
  void UpdateInk(){
   try{
-   bool light=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","SystemUsesLightTheme",0) is 1;
-   digits.Foreground=light?Brushes.Black:Brushes.White;
-  }catch(Exception e)when(e is IOException or UnauthorizedAccessException or System.Security.SecurityException){digits.Foreground=Brushes.White;}
+   light=Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize","SystemUsesLightTheme",0) is 1;
+  }catch(Exception e)when(e is IOException or UnauthorizedAccessException or System.Security.SecurityException){light=false;}
  }
+
+ delegate void WinEvent(nint hook,uint kind,nint window,int objectId,int child,uint thread,uint time);
+ [DllImport("user32.dll")] static extern nint SetWinEventHook(uint first,uint last,nint module,WinEvent callback,uint process,uint thread,uint flags);
+ [DllImport("user32.dll")] static extern bool UnhookWinEvent(nint hook);
+ [DllImport("user32.dll")] static extern nint GetWindow(nint window,uint command);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowLong(nint window,int index);
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(nint window,out uint process);
+ [DllImport("user32.dll")] static extern bool IsChild(nint parent,nint window);
 
  [StructLayout(LayoutKind.Sequential)] readonly record struct NativePoint(int X,int Y);
  [StructLayout(LayoutKind.Sequential)] struct Rect {public int Left,Top,Right,Bottom;}
@@ -150,7 +290,8 @@ internal sealed class TaskbarCounter:Window {
   // The legacy button host changes size with pinned/running apps. On Windows 11 the
   // XAML buttons can extend past it, so use its bounds only as a cache invalidation key.
   var host=FindWindowEx(bar,0,"ReBarWindow32",null);
-  return new Anchor(bar,BoundsOf(bar),BoundsOf(tray),BoundsOf(host));
+  GetWindowThreadProcessId(bar,out var process);
+  return new Anchor(bar,process,BoundsOf(bar),BoundsOf(tray),BoundsOf(host));
  }
 
  [StructLayout(LayoutKind.Sequential)]

@@ -8,21 +8,27 @@ Track the AI tools you use. Open the full dashboard, keep a Tiny counter in the 
 
 ## Download and install
 
-**[Get the latest release](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest)** or download **v0.8.0 · Windows Taskbar mode and redesigned dashboard** below.
+**[Get the latest release](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest)** or download **v0.9.0 · Animated taskbar and plan limits** below.
 
 | Platform | Download | Install |
 | --- | --- | --- |
 | Windows x64 | [Download Windows Setup](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest/download/PlayDo-Token-Odometer-Setup-win-x64.exe) | Run Setup, then launch **PlayDo's Token Odometer** from Start. |
-| macOS 15+ · Apple Silicon | [Download Apple Silicon DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.8.0/PlayDo-Token-Odometer-0.8.0-osx-arm64.dmg) | Open the DMG and drag the app to Applications. |
-| macOS 15+ · Intel | [Download Intel Mac DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.8.0/PlayDo-Token-Odometer-0.8.0-osx-x64.dmg) | Open the DMG and drag the app to Applications. |
+| macOS 15+ · Apple Silicon | [Download Apple Silicon DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.9.0/PlayDo-Token-Odometer-0.9.0-osx-arm64.dmg) | Open the DMG and drag the app to Applications. |
+| macOS 15+ · Intel | [Download Intel Mac DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.9.0/PlayDo-Token-Odometer-0.9.0-osx-x64.dmg) | Open the DMG and drag the app to Applications. |
 
-[Release notes and SHA256 checksums](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/tag/v0.8.0) · [Project website](https://p7kbk748qb-debug.github.io/playdo-token-odometer/) · [MIT license](LICENSE)
+[Release notes and SHA256 checksums](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/tag/v0.9.0) · [Project website](https://p7kbk748qb-debug.github.io/playdo-token-odometer/) · [MIT license](LICENSE)
 
-**On Windows**, open the layout menu at the top right and choose **Taskbar**. Click the number beside the system tray to reopen the dashboard. Closing the dashboard keeps the number visible.
+**On Windows**, open the layout menu at the top right and choose **Taskbar**. Click the number beside the system tray to reopen the dashboard. Closing the dashboard keeps the number visible. In **Settings**, turn on the Codex or Claude Code bars to see how much of each plan you have left.
 
 ![The redesigned dashboard with sample usage, a seven-day chart and Codex allowance](https://raw.githubusercontent.com/p7kbk748qb-debug/playdo-token-odometer/main/assets/screenshots/desktop-overview.png)
 
 Screenshots use synthetic reports. They do not contain the owner’s usage history.
+
+## See your plan limits
+
+**Overview** shows the 5-hour and weekly windows reported by each selected provider. The percentages come from the provider. They are independent of the token period. Reset times use your local clock. Reports older than 15 minutes are flagged, and expired windows wait for a new reading.
+
+Codex limits come from local session reports. For Claude Code, review the optional status line connection in **Settings**. It can capture the [rate limits Claude Code provides](https://code.claude.com/docs/en/statusline) after an eligible response. A missing reading is shown as unavailable. Token counting works independently of this connection.
 
 ## Make it yours
 
@@ -44,7 +50,7 @@ Screenshots use synthetic reports. They do not contain the owner’s usage histo
 | Program | Source | Coverage |
 | --- | --- | --- |
 | Codex | Local session JSONL | Input, cached input, output and reported account allowance |
-| Claude Code | Local assistant usage JSONL | Input, cache reads/writes and output, including subagents |
+| Claude Code | Local assistant usage JSONL | Input, cache reads/writes and output, including subagents. Optional status line reports for plan limits |
 | Gemini CLI | Local session JSON / JSONL | Reported token totals including thought tokens |
 | OpenCode | Read-only local SQLite | Assistant input, output, reasoning and cache tokens |
 
@@ -66,7 +72,7 @@ Version 0.6 introduces the native UI shared across Windows and macOS. Existing W
 
 Total is input plus output. Cached input is already included in input; reasoning is included in output. Claude Code and OpenCode separate cache reads/writes, which the adapters normalize into input. Gemini’s reported total includes thought tokens. Repeat responses and replayed local records are deduplicated.
 
-Today follows the computer’s local calendar; 7 days includes today. Recorded covers imported, readable local reports. Missing logs, other devices, compressed archives and format changes can limit coverage. The app labels Codex account allowance as a separate, dated snapshot.
+Today follows the computer’s local calendar. The 7-day period includes today. Recorded covers imported, readable local reports. Missing logs, other devices, compressed archives and format changes can limit coverage. The app displays each provider’s plan limits as a separate, dated snapshot.
 
 ## Local data and controls
 

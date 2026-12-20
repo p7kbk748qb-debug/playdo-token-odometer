@@ -5,7 +5,7 @@ on:
       release_tag:
         description: Published release with a Windows x64 portable ZIP
         required: true
-        default: v0.8.0
+        default: v0.9.0
 permissions:
   contents: read
 jobs:
@@ -20,7 +20,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if ($env:RELEASE_TAG -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a stable release tag such as v0.8.0' }
+          if ($env:RELEASE_TAG -cnotmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Expected a stable release tag such as v0.9.0' }
           $version = $env:RELEASE_TAG.Substring(1)
           $name = "PlayDo-Token-Odometer-$version-win-x64.zip"
           $release = gh release view $env:RELEASE_TAG --json isDraft,isPrerelease,assets | ConvertFrom-Json

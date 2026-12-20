@@ -18,7 +18,7 @@ public partial class MainWindow {
   // A long report path must wrap within the page even when ScrollViewer measures its content.
   Find<StackPanel>("PageContent").MaxWidth=Math.Clamp(Bounds.Width-64,0,1160);
   Find<TextBlock>("BrandName").IsVisible=Bounds.Width>=900; // the icon alone keeps the toolbar from crowding narrow windows
-  bool wide=Bounds.Width>=900&&service.Settings.Enabled.GetValueOrDefault("Codex");
+  bool wide=Bounds.Width>=900&&HasAllowanceProvider;
   Find<Grid>("AnalyticsGrid").ColumnDefinitions=new ColumnDefinitions(wide?"1.65*,32,*":"*");
   var quota=Find<Border>("AllowancePanel");Grid.SetColumn(quota,wide?2:0);Grid.SetRow(quota,wide?0:1);quota.Margin=wide?default:new Thickness(0,20,0,0);
   Find<UniformGrid>("ProviderSummary").Columns=Bounds.Width>=760?4:2;
@@ -68,21 +68,61 @@ public partial class MainWindow {
   }
   StartEffects(false);
  }
- void RenderAllowance(Quota? quota){
-  bool old=quota!=null&&(DateTime.UtcNow-quota.At.ToUniversalTime()).TotalMinutes>15;
-  string key=quota==null?"none":quota.At.Ticks+"|"+DateTime.Now.ToString("yyyyMMddHHmm")+"|"+string.Join(";",quota.Windows.Select(q=>$"{q.Minutes}:{q.Used}:{q.Reset}:{Expired(q)}"));
-  if(key==lastQuota)return;lastQuota=key;
+ bool HasAllowanceProvider=>service.Settings.Enabled.GetValueOrDefault("Codex")||service.Settings.Enabled.GetValueOrDefault("Claude Code");
+ void RenderAllowance(){
+  var now=DateTimeOffset.Now;
+  var data=new[]{("Codex",service.Allowance("Codex")),("Claude Code",service.Allowance("Claude Code"))}
+   .Where(p=>service.Settings.Enabled.GetValueOrDefault(p.Item1)).ToArray();
+  string key=now.ToString("yyyyMMddHHmmzzz")+"|"+string.Join("|",data.Select(p=>
+   p.Item1+":"+p.Item2?.At.Ticks+":"+ (p.Item2==null?"":string.Join(",",p.Item2.Windows.Select(w=>$"{w.Minutes}/{w.Used}/{w.Reset}/{AllowanceWindows.Expired(w,now)}")))));
+  if(key==lastQuota)return;
+  lastQuota=key;
   var rows=Find<StackPanel>("AllowanceRows");rows.Children.Clear();
-  var windows=quota?.Windows.Count>0?quota.Windows:new List<QuotaWindow>{new(){Minutes=300},new(){Minutes=10080}};
-  foreach(var q in windows){
-   bool known=quota?.Windows.Contains(q)==true,expired=known&&Expired(q);double used=Math.Clamp(q.Used,0,100);
-   var row=new StackPanel{Spacing=6};var title=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto")};title.Children.Add(Label(q.Minutes==300?"5-hour window":q.Minutes==10080?"Weekly window":q.Minutes+" min window",12));
-   var value=Label(!known?"Not reported":expired?"Awaiting update":used.ToString("0.#")+"% used",12,"#A9B6C6");Grid.SetColumn(value,1);title.Children.Add(value);row.Children.Add(title);
-   row.Children.Add(new ProgressBar{Maximum=100,Value=known&&!expired?used:0,Height=5,Foreground=ThemeBrush("Signal"),Opacity=(old||expired) ? .5 : 1});
-   string reset="Reset time unavailable";try{if(q.Reset>0)reset=(expired?"Previous reset ":"Resets ")+DateTimeOffset.FromUnixTimeSeconds(q.Reset).LocalDateTime.ToString("ddd h:mm tt");}catch(ArgumentOutOfRangeException){}
-   row.Children.Add(Label(reset,11,"#A9B6C6"));rows.Children.Add(row);
+  foreach(var (provider,quota) in data){
+   var body=new StackPanel{Spacing=6};rows.Children.Add(body);
+   var heading=Label(provider,14);heading.FontWeight=FontWeight.SemiBold;body.Children.Add(heading);
+   bool found=false;
+   foreach(var choice in new[]{"5h","Weekly"}){
+    var window=AllowanceWindows.Select(quota,choice,now);
+    if(window==null)continue;
+    found=true;
+    bool expired=AllowanceWindows.Expired(window,now);
+    double remaining=AllowanceWindows.Percent(window,true);
+    var title=choice=="5h"?"5-hour":"Weekly";
+    var value=expired?"Awaiting update":remaining.ToString("0.#")+"% left";
+    var line=new Grid{ColumnDefinitions=new ColumnDefinitions("*,Auto")};
+    line.Children.Add(Label(title,12));var right=Label(value,12);Grid.SetColumn(right,1);line.Children.Add(right);
+    body.Children.Add(line);
+    if(!expired){
+     var bar=new ProgressBar{Minimum=0,Maximum=100,Value=remaining,Height=5,
+      Foreground=ThemeBrush(provider=="Codex"?"Signal":"Accent"),
+      Opacity=AllowanceWindows.Old(quota!,now)?.55:1};
+     Avalonia.Automation.AutomationProperties.SetName(bar,provider+" "+title+" · "+value);
+     body.Children.Add(bar);
+    }
+    string detail="Reset time unavailable";
+    if(window.Reset>0){
+     var reset=DateTimeOffset.FromUnixTimeSeconds(window.Reset).ToLocalTime();
+     var wait=reset-now;
+     var countdown=wait.TotalDays>=1?$"{(int)wait.TotalDays}d {wait.Hours}h":wait.TotalHours>=1?$"{(int)wait.TotalHours}h {wait.Minutes}m":$"{Math.Max(1,(int)Math.Ceiling(wait.TotalMinutes))}m";
+     detail=(expired?"Previous reset ":"Resets ")+reset.ToString("ddd h:mm tt")+(expired?"":" · "+countdown+" left");
+    }
+    var resetText=Label(detail,11,"#A9B6C6");resetText.TextWrapping=TextWrapping.Wrap;body.Children.Add(resetText);
+   }
+   if(!found){
+    var help=Label("Not reported",12,"#A9B6C6");
+    body.Children.Add(help);
+    if(provider=="Claude Code"){
+     var settings=new Button{Content="Claude usage settings",Classes={"ghost"},HorizontalAlignment=HorizontalAlignment.Left};
+     settings.Click+=(_,_)=>Navigate("Settings");body.Children.Add(settings);
+    }
+   }else{
+    var report=quota!.At.ToLocalTime();
+    var age=AllowanceWindows.Old(quota,now)?"Older snapshot":"Updated";
+    var stamp=Label(age+" · "+report.ToString("MMM d, h:mm tt"),11,"#A9B6C6");stamp.TextWrapping=TextWrapping.Wrap;
+    body.Children.Add(stamp);
+   }
   }
-  Find<TextBlock>("AllowanceText").Text=quota==null?"Not reported locally yet":(old?"Older snapshot · ":"Reported · ")+quota.At.ToLocalTime().ToString("MMM d, h:mm tt");
  }
  void StartEffects(bool fade){
   StopEffects();

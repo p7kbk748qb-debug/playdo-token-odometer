@@ -37,7 +37,7 @@ public partial class MainWindow:Window {
   Find<ComboBox>("ScopeChoice").ItemsSource=Scopes;Find<ComboBox>("ScopeChoice").SelectedItem=Scopes.Contains(service.Settings.Scope)?service.Settings.Scope:"Today";
   Find<ComboBox>("CornerChoice").ItemsSource=Corners;Find<ComboBox>("CornerChoice").SelectedItem=Corners.Contains(service.Settings.Corner)?service.Settings.Corner:"Free";
   Find<ComboBox>("LayoutChoice").SelectionChanged+=(_,_)=>{if(!initializing)SetLayout(Find<ComboBox>("LayoutChoice").SelectedItem as string??"Dashboard");};
-  Find<ComboBox>("ScopeChoice").SelectionChanged+=(_,_)=>{if(!initializing){service.Settings.Scope=Find<ComboBox>("ScopeChoice").SelectedItem as string??"Today";service.Save();Render();}};
+  Find<ComboBox>("ScopeChoice").SelectionChanged+=(_,_)=>{if(!initializing){service.Settings.Scope=Find<ComboBox>("ScopeChoice").SelectedItem as string??"Today";service.Save();taskbar?.Refresh();Render();}};
   Find<ComboBox>("CornerChoice").SelectionChanged+=(_,_)=>{if(!initializing){service.Settings.Corner=Find<ComboBox>("CornerChoice").SelectedItem as string??"Free";service.Save();Place();}};
   foreach(string name in new[]{"Overview","Providers","Appearance","Settings"}){string selected=name;Find<Button>(name+"Nav").Click+=(_,_)=>Navigate(selected);}
   Find<Button>("WidgetExpand").Click+=(_,_)=>SetLayout("Dashboard");Find<Button>("TinyExpand").Click+=(_,_)=>SetLayout("Dashboard");
@@ -67,11 +67,11 @@ public partial class MainWindow:Window {
   var backgroundChoice=Find<ComboBox>("BackgroundChoice");backgroundChoice.ItemsSource=WidgetBackgrounds;backgroundChoice.SelectedItem=WidgetBackgroundMode;
   backgroundChoice.SelectionChanged+=(_,_)=>{if(!initializing&&backgroundChoice.SelectedItem is string selected)SetWidgetBackground(selected);};
   BindCheck("QuotaCheck",()=>service.Settings.ShowAllowance,v=>service.Settings.ShowAllowance=v);
-  BindCheck("AnimateCheck",()=>service.Settings.Animate,v=>{service.Settings.Animate=v;Settle();});
-  BindCheck("MotionCheck",()=>service.Settings.ReduceMotion,v=>{service.Settings.ReduceMotion=v;Settle();StopEffects();});
+  BindCheck("AnimateCheck",()=>service.Settings.Animate,v=>{service.Settings.Animate=v;Settle();taskbar?.Refresh();});
+  BindCheck("MotionCheck",()=>service.Settings.ReduceMotion,v=>{service.Settings.ReduceMotion=v;Settle();StopEffects();taskbar?.Refresh();});
   BindCheck("EffectsCheck",()=>service.Settings.Effects,v=>{service.Settings.Effects=v;if(!v)StopEffects();});
   Find<TextBlock>("DataPath").Text=service.DataFolder;
-  BuildProviders();BuildFonts();BuildThemes();BuildWidgetSettings();ApplyTheme();
+  BuildProviders();BuildFonts();BuildThemes();BuildWidgetSettings();ApplyTheme();BuildTaskbarSettings();
   refresh.Tick+=(_,_)=>Render();
   motion.Tick+=(_,_)=>{double t=Math.Clamp(clock.Elapsed.TotalMilliseconds/300,0,1);shown=from+(long)(((decimal)target-from)*(decimal)(1-Math.Pow(1-t,3)));Paint(shown);if(t>=1)motion.Stop();};
   if(OperatingSystem.IsWindows()&&service.Settings.Layout=="Taskbar"){ShowActivated=false;Opacity=0;ShowInTaskbar=false;}
@@ -115,7 +115,7 @@ public partial class MainWindow:Window {
    var choose=new Button{Content="Choose folder"};var check=new Button{Content="Check for reports"};
    actions.Children.Add(choose);actions.Children.Add(check);Grid.SetColumn(actions,2);location.Children.Add(actions);
    body.Children.Add(location);
-   checkbox.IsCheckedChanged+=(_,_)=>{service.Select(provider.Name,checkbox.IsChecked==true);Render();};
+   checkbox.IsCheckedChanged+=(_,_)=>{service.Select(provider.Name,checkbox.IsChecked==true);taskbar?.Refresh();Render();};
    check.Click+=(_,_)=>{service.Refresh();Render();};
    choose.Click+=async(_,_)=>{var folders=await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions{Title="Select "+provider.Name+" home folder",AllowMultiple=false});if(folders.Count>0){string? path=folders[0].TryGetLocalPath();if(path!=null){try{service.SetRoot(provider.Name,path);folder.Text=path;Find<TextBlock>("Feedback").Text=service.Note;}catch(IOException){Find<TextBlock>("Feedback").Text="The previous collector is still finishing a read. Try again after it stops.";}}}};
    panel.Children.Add(new Border{Child=body,Classes={"report"}});
@@ -195,10 +195,10 @@ public partial class MainWindow:Window {
   ToolTip.SetTip(Find<Border>("Widget"),service.Settings.Scope+" · "+total.Total.ToString("N0")+" tokens · "+string.Join(" + ",service.Settings.Enabled.Where(x=>x.Value).Select(x=>x.Key))+". Right-click to change period.");
   Find<TextBlock>("WidgetBreakdown").Text="Input "+Short(total.Input)+"  ·  Output "+Short(total.Output);
   RenderWidget(snapshot,total);
-  Find<Border>("AllowancePanel").IsVisible=service.Settings.Enabled.GetValueOrDefault("Codex");
+  Find<Border>("AllowancePanel").IsVisible=HasAllowanceProvider;
   foreach(var provider in service.Providers)providerStatus[provider.Name].Text=(service.Settings.Enabled.GetValueOrDefault(provider.Name)?provider.Snapshot.Status:"Not selected")+" · "+provider.Snapshot.Recorded.Total.ToString("N0")+" recorded tokens";
   if(page=="Overview"&&UsesDashboard){
-   RenderAllowance(snapshot.Quota);
+   RenderAllowance();
    Find<TextBlock>("LastReport").Text=snapshot.LastEvent==default?"No local token report received yet":"Last token report · "+snapshot.LastEvent.ToLocalTime().ToString("ddd, MMM d · h:mm tt");
    string key=DateTime.Today.ToString("yyyy-MM-dd")+"|"+service.Settings.Scope+"|"+total.Total+"|"+context+"|"+snapshot.Status+"|"+snapshot.Models.Count;
    if(key!=lastModels){lastModels=key;BuildRows(snapshot,total);}
@@ -230,15 +230,23 @@ public partial class MainWindow:Window {
      bool topmost=before.Topmost;
      string? mode=before.WidgetBackground;
      SetLayout(layout);await Task.Delay(200);
-     if(taskbar==null||taskbar.ShowInTaskbar||taskbar.ShowActivated||taskbar.SystemDecorations!=SystemDecorations.None||
-        taskbar.Background is not ISolidColorBrush background||background.Color.A!=0||taskbar.Content is not TextBlock digits||
-        digits.Text!=Current(service.Combined()).Total.ToString("N0"))throw new Exception("Taskbar needs only the exact number on a clear surface");
+     await VerifyTaskbarCounter();
      if(IsVisible||refresh.IsEnabled||motion.IsEnabled||effects.IsEnabled)throw new Exception("Taskbar left desktop UI running");
      var saved=System.Text.Json.JsonSerializer.Deserialize<Preferences>(File.ReadAllText(Path.Combine(service.DataFolder,"preferences.json")))!;
      if(saved.Layout!="Taskbar"||saved.Corner!=corner||saved.Topmost!=topmost||saved.Scope!=scope||saved.WidgetBackground!=mode)throw new Exception("Taskbar preference round trip failed");
      Reveal();await Task.Delay(160);UpdateLayout();
      if(!IsVisible||!Find<Grid>("Dashboard").IsVisible||service.Settings.Layout!="Taskbar"||Find<TextBlock>("Total").Text!=Current(service.Combined()).Total.ToString("N0"))throw new Exception("Taskbar could not reopen dashboard");
      VerifyWindowShape("Dashboard");
+     if(Program.Arguments.Contains("--verify-legacy-settings")){
+      var originalCounter=taskbar;
+      for(int cycle=0;cycle<20;cycle++){
+       Hide();await Task.Delay(20);
+       if(refresh.IsEnabled||effects.IsEnabled||motion.IsEnabled)throw new Exception("Dashboard timer survived close");
+       Reveal();await Task.Delay(20);
+       if(taskbar!=originalCounter||!IsVisible||!refresh.IsEnabled||service.Settings.Layout!="Taskbar")
+        throw new Exception("Lost taskbar during repeated dashboard opens");
+      }
+     }
      SetLayout("Dashboard");
      if(taskbar!=null)throw new Exception("Taskbar overlay survived a layout change");
      continue;
@@ -264,12 +272,13 @@ public partial class MainWindow:Window {
    }
    string? capture=TrackerService.Option(Program.Arguments,"--capture");
    await VerifyDashboard(capture);
+   VerifyTaskbarSettings();
    if(capture!=null){
     foreach(string route in new[]{"Overview","Providers","Appearance","Settings"}){Navigate(route);await Task.Delay(180);UpdateLayout();CaptureSurface(Path.Combine(Path.GetDirectoryName(capture)!,Path.GetFileNameWithoutExtension(capture)+"-"+route.ToLowerInvariant()+".png"));}
     Navigate("Appearance");UpdateLayout();CaptureSurface(capture);
     SetLayout("Tiny");await Task.Delay(180);UpdateLayout();CaptureSurface(Path.Combine(Path.GetDirectoryName(capture)!,"portable-tiny.png"));
    }
-   string? report=TrackerService.Option(Program.Arguments,"--report");if(report!=null)File.WriteAllText(report,System.Text.Json.JsonSerializer.Serialize(new{Version="0.8.0",Transparency=ActualTransparencyLevel.ToString(),WindowReady=true,FontDropdownChecks=true,DashboardChecks=true,WindowTransparencyChecks=true,WidgetBackgroundChecks=true,AppearanceStudioChecks=true,Layouts=Layouts,Fonts=fonts.Count,Total=service.Combined().Recorded.Total,Providers=service.Providers.Count}));
+   string? report=TrackerService.Option(Program.Arguments,"--report");if(report!=null)File.WriteAllText(report,System.Text.Json.JsonSerializer.Serialize(new{Version="0.9.0",Transparency=ActualTransparencyLevel.ToString(),WindowReady=true,FontDropdownChecks=true,DashboardChecks=true,WindowTransparencyChecks=true,WidgetBackgroundChecks=true,AppearanceStudioChecks=true,Layouts=Layouts,Fonts=fonts.Count,Total=service.Combined().Recorded.Total,Providers=service.Providers.Count}));
   }catch(Exception e){Console.Error.WriteLine(e);Environment.ExitCode=1;}
   finally{exiting=true;(Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.Shutdown(Environment.ExitCode);}
  }

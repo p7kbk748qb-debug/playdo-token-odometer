@@ -18,6 +18,22 @@ class Tests {
  static string Meta(string type,string at,string model,string cwd){return new JavaScriptSerializer().Serialize(new {type=type,timestamp=at,payload=new {model=model,cwd=cwd}});}
  static Tokens Group(Dictionary<string,BreakdownUsage> groups,string id,DateTime start){return UsageLedger.TotalForDays(groups[id].Days,start);}
  static int Main() {
+#if NET10_0_OR_GREATER
+  Check("provider windows: auto, explicit, unknown, expired and remaining",delegate{
+   var now=DateTimeOffset.FromUnixTimeSeconds(2000000000);
+   var weekly=new QuotaWindow{Minutes=10080,Used=30,Reset=2000000070};
+   var five=new QuotaWindow{Minutes=300,Used=0,Reset=2000000000};
+   var quota=new Quota{At=now.UtcDateTime,Windows={weekly}};
+   if(AllowanceWindows.Select(quota,"Auto",now)!=weekly||AllowanceWindows.Select(quota,"5h",now)!=null)throw new Exception("weekly only");
+   quota.Windows.Add(five);
+   if(AllowanceWindows.Select(quota,"Auto",now)!=five||AllowanceWindows.Select(quota,"Weekly",now)!=weekly)throw new Exception("auto silently switched");
+   if(!AllowanceWindows.Expired(five,now)||AllowanceWindows.Expired(weekly,now)||AllowanceWindows.Old(quota,now)||!AllowanceWindows.Old(quota,now.AddMinutes(16)))throw new Exception("report clock");
+   if(AllowanceWindows.Percent(five,true)!=100||AllowanceWindows.Percent(weekly,true)!=70||AllowanceWindows.Percent(weekly,false)!=30)throw new Exception("remaining");
+   five.Used=100;if(AllowanceWindows.Percent(five,true)!=0)throw new Exception("exhausted");
+   five.Used=double.NaN;
+   if(AllowanceWindows.Select(quota,"5h",now)!=null||AllowanceWindows.Select(null,"Auto",now)!=null)throw new Exception("unknown shown as zero");
+  });
+#endif
   const string a="2026-10-17T14:00:00Z",b="2026-10-17T14:01:00Z",c="2026-10-17T14:02:00Z";
   Check("Claude counts cache reads and writes once and ignores non-assistant records",delegate{
    var l=new UsageLedger();l.AcceptClaude("session",Claude("msg_fixture",2,a));l.AcceptClaude("fork",Claude("msg_fixture",2,b));l.AcceptClaude("session",Claude("msg_fixture",8,c));l.AcceptClaude("session",Claude("msg_fixture",2,b));l.AcceptClaude("session",Claude("other",70,a,"user"));
