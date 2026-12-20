@@ -34,6 +34,18 @@ public static partial class ClaudeAllowance {
   return JsonSerializer.Deserialize<Backup>(File.ReadAllText(path))??throw new JsonException();
  }
 
+ static bool SameSettings(string a,string b)=>string.Equals(Path.GetFullPath(a),Path.GetFullPath(b),
+  OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal);
+
+ public static Quota? ReadForRoot(string dataFolder,string root){
+  try{
+   var report=Read(dataFolder);
+   if(report==null)return null;
+   var backup=ReadBackup(dataFolder);
+   return backup==null||SameSettings(backup.Settings,Path.Combine(root,"settings.json"))?report:null;
+  }catch(Exception e) when(Unavailable(e)){return null;}
+ }
+
  // Claude uses Git Bash when installed on Windows. Windows PowerShell can recode native pipelines.
  static bool BashAvailable()=>!OperatingSystem.IsWindows()||
   File.Exists(Environment.GetEnvironmentVariable("CLAUDE_CODE_GIT_BASH_PATH"))||
@@ -85,7 +97,7 @@ public static partial class ClaudeAllowance {
   var view=start with{CanConnect=false,CanDisconnect=false,Connected=false,Id=backup?.Id??Guid.NewGuid().ToString("N"),
    Revision=raw==null?"":Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)))};
   if(backup!=null){
-   if(backup.Settings!=path)return view with{Status="Another Claude folder is connected",Details="Return to the previous Claude folder to disconnect it first."};
+   if(!SameSettings(backup.Settings,path))return view with{Status="Another Claude folder is connected",Details="Return to the previous Claude folder to disconnect it first."};
    bool wrapped=backup.Original!=null&&original!=null&&original.StartsWith(backup.Prefix(),StringComparison.Ordinal)&&original.Length>backup.Prefix().Length;
    if(!wrapped&&original!=backup.Installed())return view with{CanDisconnect=true,Status="Status line changed",Details="Disconnect clears the local backup and usage report. Your current Claude settings will be kept."};
    return view with{CanDisconnect=true,Connected=true,Status="Connected",Details=Read(start.Data)==null
@@ -120,8 +132,9 @@ public static partial class ClaudeAllowance {
     line["command"]=backup.Installed();
    }else if(current.Connected){
     if(backup!.Original!=null)line!["command"]=line["command"]!.GetValue<string>()[backup.Prefix().Length..];
-    else if(line!.Count==2)settings.Remove("statusLine");
-    else line.Remove("command");
+    else if(line!.Count==2&&line["type"]?.ToString()=="command")settings.Remove("statusLine");
+    // Preserve options added after connecting. A command status line needs a valid command.
+    else line["command"]="echo ''";
    }
    if(connect||current.Connected){
     if((File.Exists(path)?File.ReadAllText(path):null)!=raw)throw new IOException();

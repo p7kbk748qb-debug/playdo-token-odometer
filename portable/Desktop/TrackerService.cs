@@ -85,6 +85,7 @@ public sealed class TrackerService:IDisposable {
  public void Refresh(){foreach(var p in Providers){p.Builtin?.Refresh();p.External?.Refresh();}}
  public void SetRoot(string provider,string root){
   var p=Providers.First(x=>x.Name==provider);
+  if(provider=="Claude Code"){claudeRead=null;claudeReport=null;nextClaudeRead=0;}
   p.Builtin?.Dispose();p.External?.Dispose();Settings.Roots[provider]=root;Save();p.Root=root;
   if(provider=="Codex"||provider=="Claude Code"){p.Builtin=new Collector(root,DataFolder,provider=="Claude Code");p.Builtin.Pause(!Settings.Enabled.GetValueOrDefault(provider)||Settings.Paused);if(started)p.Builtin.Start();}
   else{p.External=new ExternalCollector(provider,root,DataFolder);p.External.Enable(Settings.Enabled.GetValueOrDefault(provider)&&!Settings.Paused);if(started)p.External.Start();}
@@ -114,7 +115,8 @@ public sealed class TrackerService:IDisposable {
   }
   if(claudeRead==null&&Environment.TickCount64>=nextClaudeRead){
    nextClaudeRead=Environment.TickCount64+2000;
-   claudeRead=Task.Run(()=>ClaudeAllowance.Read(DataFolder));
+   string root=Providers.First(p=>p.Name==provider).Root;
+   claudeRead=Task.Run(()=>ClaudeAllowance.ReadForRoot(DataFolder,root));
   }
   return claudeReport;
  }

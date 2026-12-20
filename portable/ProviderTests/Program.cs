@@ -86,6 +86,23 @@ class Program {
     var disconnected=ClaudeAllowance.Disconnect(connected);
     Assert(!disconnected.Connected&&JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(settings)),JsonNode.Parse("""{"theme":"light"}""")),"undo lost a later preference");
    });
+   Check("Claude reports respect the connected folder and disconnect preserves added options",()=>{
+    string data=Path.Combine(temp,"claude scoped data"),home=Path.Combine(temp,"claude scoped home");
+    Directory.CreateDirectory(home);
+    string settings=Path.Combine(home,"settings.json");
+    var connected=ClaudeAllowance.Connect(ClaudeAllowance.Preview(data,home));
+    Assert(connected.Connected,"setup failed");
+    File.WriteAllText(Path.Combine(data,"claude-allowance.json"),"""{"observed_utc":"2026-01-01T00:00:00Z","rate_limits":{"five_hour":{"used_percentage":32,"resets_at":1900000000}}}""");
+    Assert(ClaudeAllowance.ReadForRoot(data,Path.Combine(home,"."))!=null,"missing correct report");
+    Assert(ClaudeAllowance.ReadForRoot(data,home+"-other")==null,"leaked report between folders");
+    if(OperatingSystem.IsWindows())Assert(ClaudeAllowance.ReadForRoot(data,home.ToUpperInvariant())!=null,"case changed report");
+    var json=JsonNode.Parse(File.ReadAllText(settings))!;
+    json["statusLine"]!["padding"]=4;
+    File.WriteAllText(settings,json.ToJsonString());
+    var after=ClaudeAllowance.Disconnect(connected);
+    var line=JsonNode.Parse(File.ReadAllText(settings))!["statusLine"]!;
+    Assert(!after.Connected&&line["padding"]!.GetValue<int>()==4&&line["command"]!.GetValue<string>()=="echo ''","invalid status line after undo");
+   });
    Check("Claude setup guards stale previews, unsupported commands and user replacements",()=>{
     string data=Path.Combine(temp,"claude unsafe data"),home=Path.Combine(temp,"claude unsafe home");
     Directory.CreateDirectory(home);
