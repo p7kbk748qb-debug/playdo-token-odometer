@@ -30,6 +30,11 @@ WizardStyle=modern
 CloseApplications=yes
 RestartApplications=no
 
+[InstallDelete]
+; Clear the previous version's program files. Only in a folder Setup installed to.
+Type: files; Name: "{app}\*.dll"; Check: IsUpdate
+Type: filesandordirs; Name: "{app}\Licenses"; Check: IsUpdate
+
 [Files]
 Source: "{#PayloadDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
@@ -38,3 +43,10 @@ Name: "{userprograms}\{#AppName}"; Filename: "{app}\PlayDoTokenOdometer.exe"; Wo
 
 [Run]
 Filename: "{app}\PlayDoTokenOdometer.exe"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function IsUpdate: Boolean;
+begin
+  Result := FileExists(ExpandConstant('{app}\unins000.dat'))
+    and FileExists(ExpandConstant('{app}\PlayDoTokenOdometer.exe'));
+end;
