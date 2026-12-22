@@ -3,7 +3,7 @@
  TransparencyLevelHint="Transparent" Icon="/Assets/app.ico">
  <!-- ApplyTheme owns window paint; a Canvas resource binding can repaint transparent widgets. -->
  <Grid x:Name="Root">
-  <Grid x:Name="Dashboard" RowDefinitions="Auto,*">
+  <Grid x:Name="Dashboard" RowDefinitions="Auto,*,Auto">
    <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Stroke}" BorderThickness="0,0,0,1" Padding="20,0">
     <Grid ColumnDefinitions="Auto,*,Auto">
      <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
@@ -12,14 +12,14 @@
      </StackPanel>
      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center">
       <Button x:Name="OverviewNav" Classes="topNav" Content="Overview"/>
+      <Button x:Name="DisplayNav" Classes="topNav" Content="Display"/>
       <Button x:Name="ProvidersNav" Classes="topNav" Content="Providers"/>
       <Button x:Name="AppearanceNav" Classes="topNav" Content="Appearance"/>
       <Button x:Name="SettingsNav" Classes="topNav" Content="Settings"/>
      </StackPanel>
      <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-      <Button x:Name="QuickMini" Classes="ghost" Content="Mini" ToolTip.Tip="Switch to the Mini widget"/>
-      <Button x:Name="QuickTiny" Classes="ghost" Content="Tiny" ToolTip.Tip="Switch to the Tiny widget"/>
-      <ComboBox x:Name="LayoutChoice" Width="124" MinHeight="32" AutomationProperties.Name="Window layout" ToolTip.Tip="Choose a dashboard or widget layout"/>
+      <TextBlock x:Name="LayoutLabel" Text="View" Classes="muted" VerticalAlignment="Center"/>
+      <ComboBox x:Name="LayoutChoice" Width="124" MinHeight="32" AutomationProperties.Name="Window layout" ToolTip.Tip="Switch where the counter appears. Display explains each view."/>
      </StackPanel>
     </Grid>
    </Border>
@@ -30,6 +30,10 @@
       <TextBlock x:Name="PageSubtitle" Classes="muted" TextWrapping="Wrap"/>
      </StackPanel>
      <StackPanel x:Name="OverviewPage" Spacing="28">
+      <Border x:Name="SetupGuide" Classes="report" IsVisible="False"><StackPanel Spacing="16">
+       <Grid ColumnDefinitions="Auto,12,*,Auto"><TextBlock Text="Finish setting up" Classes="sectionHeading" VerticalAlignment="Center"/><TextBlock x:Name="SetupProgress" Grid.Column="2" Classes="muted" VerticalAlignment="Center"/><Button x:Name="DismissSetup" Grid.Column="3" Classes="ghost" Content="Hide guide"/></Grid>
+       <StackPanel x:Name="SetupSteps" Spacing="16"/>
+      </StackPanel></Border>
       <!-- The readout is the one filled surface on the page; every other section is a ruled report on the canvas. -->
       <Border Classes="panel" Padding="0" ClipToBounds="True">
        <Grid RowDefinitions="Auto,Auto"><local:MeterFace x:Name="DashboardFace" Opacity="0.62"/>
@@ -70,8 +74,8 @@
       </StackPanel></Border>
      </StackPanel>
      <StackPanel x:Name="ProvidersPage" IsVisible="False" Spacing="20">
-      <TextBlock Text="Select the tools you want to count. Existing local reports are detected automatically; you can also choose a custom folder." Classes="muted" TextWrapping="Wrap"/>
       <StackPanel x:Name="ProviderRows" Spacing="20"/>
+      <StackPanel x:Name="ClaudeUsageHost"/>
       <Border Classes="report"><StackPanel Spacing="6"><TextBlock Text="Other AI apps" Classes="sectionHeading"/><TextBlock Text="Web chats and apps that don’t expose local token reports cannot be counted reliably. This release does not read browser sessions, collect account keys, or estimate usage from message length." Classes="muted" TextWrapping="Wrap"/></StackPanel></Border>
      </StackPanel>
      <StackPanel x:Name="AppearancePage" IsVisible="False" Spacing="20">
@@ -101,29 +105,47 @@
        <TextBlock x:Name="LookStatus" IsVisible="False" Classes="muted" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
       </StackPanel>
      </StackPanel>
-     <StackPanel x:Name="SettingsPage" IsVisible="False" Spacing="24">
-      <StackPanel x:Name="TaskbarSettingsHost" Spacing="18"/>
-      <Border Classes="report"><StackPanel Spacing="14">
-       <TextBlock Text="Desktop widget" Classes="sectionHeading"/>
+     <StackPanel x:Name="DisplayPage" IsVisible="False" Spacing="24">
+      <StackPanel Spacing="14">
+       <StackPanel x:Name="ViewChoices"/>
+       <Grid ColumnDefinitions="Auto,*"><Button x:Name="UseView" Classes="primary" Margin="0,0,16,0"/><TextBlock x:Name="ViewStatus" Grid.Column="1" Classes="muted" VerticalAlignment="Center" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/></Grid>
+      </StackPanel>
+      <StackPanel x:Name="TaskbarSettingsHost"/>
+      <Border x:Name="WidgetPlacement" Classes="report"><StackPanel Spacing="14">
+       <TextBlock Text="Floating widget" Classes="sectionHeading"/>
        <Grid ColumnDefinitions="*,16,*">
-        <StackPanel Spacing="6"><TextBlock Text="Widget background" Classes="muted"/><ComboBox x:Name="BackgroundChoice" HorizontalAlignment="Stretch" AutomationProperties.Name="Widget background"/></StackPanel>
+        <StackPanel Spacing="6"><TextBlock Text="Background" Classes="muted"/><ComboBox x:Name="BackgroundChoice" HorizontalAlignment="Stretch" AutomationProperties.Name="Widget background"/></StackPanel>
         <StackPanel Grid.Column="2" Spacing="6"><TextBlock Text="Screen corner" Classes="muted"/><ComboBox x:Name="CornerChoice" HorizontalAlignment="Stretch" AutomationProperties.Name="Screen corner"/></StackPanel>
        </Grid>
        <CheckBox x:Name="TopmostCheck" Content="Keep the widget above other windows"/>
-       <CheckBox x:Name="QuotaCheck" Content="Show Codex allowance in Mini and Compact"/>
+       <TextBlock Text="Drag the widget by its number to move it. Right-click it for periods and views. Press Esc to return here." Classes="muted" TextWrapping="Wrap"/>
       </StackPanel></Border>
-      <Border Classes="report"><StackPanel Spacing="12">
-       <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Mini &amp; Compact content" Classes="sectionHeading" VerticalAlignment="Center"/><ComboBox Grid.Column="1" x:Name="WidgetOptionsChoice" Width="132" AutomationProperties.Name="Widget to configure"/></Grid>
+      <Border x:Name="WidgetContent" Classes="report"><StackPanel Spacing="12">
+       <TextBlock x:Name="WidgetContentHeading" Classes="sectionHeading"/>
+       <CheckBox x:Name="QuotaCheck" Content="Codex plan limits"/>
        <UniformGrid x:Name="WidgetOptionRows" Columns="2"/>
       </StackPanel></Border>
-      <Border Classes="report"><StackPanel Spacing="8"><TextBlock Text="Local data" Classes="sectionHeading"/><CheckBox x:Name="PauseCheck" Content="Pause collection (resume catches up)"/><TextBlock x:Name="DataPath" Classes="muted" TextWrapping="Wrap"/><TextBlock Text="The data folder holds aggregate counts, settings, and hashed replay metadata. It does not store your conversation bodies." Classes="muted" TextWrapping="Wrap"/><Button x:Name="DataButton" Content="Open data folder" HorizontalAlignment="Left"/></StackPanel></Border>
-      <Border Classes="report"><StackPanel Spacing="8"><TextBlock Text="Motion" Classes="sectionHeading"/><UniformGrid Columns="2"><CheckBox x:Name="AnimateCheck" Content="Animate token increases"/><CheckBox x:Name="EffectsCheck" Content="Interface transitions and chart effects"/><CheckBox x:Name="MotionCheck" Content="Reduce motion"/></UniformGrid></StackPanel></Border>
-      <TextBlock Text="Close the window to keep tracking in the menu bar or system tray. Use Exit to stop the collector. Drag widgets by the number or background; right-click to change views." Classes="muted" TextWrapping="Wrap"/>
-      <Button x:Name="ExitButton" Content="Exit application" HorizontalAlignment="Left"/>
      </StackPanel>
-     <TextBlock x:Name="Feedback" Classes="muted" TextWrapping="Wrap"/>
+     <StackPanel x:Name="SettingsPage" IsVisible="False" Spacing="24">
+      <Border Classes="report"><StackPanel Spacing="10"><TextBlock Text="Motion" Classes="sectionHeading"/>
+       <CheckBox x:Name="AnimateCheck" Content="Count up when new tokens arrive"/>
+       <CheckBox x:Name="EffectsCheck" Content="Animate charts and page changes"/>
+       <CheckBox x:Name="MotionCheck" Content="Reduce motion (turns both off)"/>
+      </StackPanel></Border>
+      <Border Classes="report"><StackPanel Spacing="10"><TextBlock Text="Your data" Classes="sectionHeading"/>
+       <CheckBox x:Name="PauseCheck" Content="Pause counting (nothing is lost; resuming catches up)"/>
+       <TextBlock Text="Stored on this computer: token counts, settings and hashed markers that prevent double counting. Your conversations are never stored." Classes="muted" TextWrapping="Wrap"/>
+       <Border Classes="pathWell"><TextBlock x:Name="DataPath" Classes="muted" TextWrapping="Wrap"/></Border>
+       <Button x:Name="DataButton" Content="Open data folder" HorizontalAlignment="Left"/>
+      </StackPanel></Border>
+      <Border Classes="report"><StackPanel Spacing="10"><TextBlock Text="Help" Classes="sectionHeading"/>
+       <TextBlock Text="Closing this window keeps counting in the system tray or menu bar. Ctrl+1 to Ctrl+5 switch pages, Ctrl+T switches to Tiny, and Esc returns from a widget." Classes="muted" TextWrapping="Wrap"/>
+       <StackPanel Orientation="Horizontal" Spacing="8"><Button x:Name="ShowSetup" Content="Show setup guide"/><Button x:Name="ExitButton" Content="Exit and stop counting"/></StackPanel>
+      </StackPanel></Border>
+     </StackPanel>
     </StackPanel>
    </ScrollViewer>
+   <Border x:Name="FeedbackBar" Grid.Row="2" IsVisible="False" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Stroke}" BorderThickness="0,1,0,0" Padding="28,10"><TextBlock x:Name="Feedback" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/></Border>
   </Grid>
   <Border x:Name="Widget" IsVisible="False" CornerRadius="14" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Stroke}" BorderThickness="1" Padding="14,10">
    <Grid RowDefinitions="Auto,*,Auto">

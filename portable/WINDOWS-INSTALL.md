@@ -28,7 +28,7 @@ After verifying the new app, unpin the previous executable and pin the new runni
 
 ## Taskbar mode
 
-In v0.8.0 and later, choose **Taskbar** from the layout menu at the top right of the dashboard or from the app’s tray menu. The exact token count for your selected period and providers appears just left of the system tray on your primary screen. The transparent overlay uses empty space on a horizontal taskbar without reserving room or leaving a widget on your desktop.
+Choose **Taskbar** in **Display**, from the View menu at the top right of the dashboard or from the app’s tray menu. The exact token count for your selected period and providers appears just left of the system tray on your primary screen. The transparent overlay uses empty space on a horizontal taskbar without reserving room or leaving a widget on your desktop.
 
 Click the number to open the dashboard. Closing the dashboard leaves the counter running. Choose another layout to turn off Taskbar mode.
 
@@ -36,8 +36,8 @@ The number hides when the taskbar is hidden, covered, unavailable or too crowded
 
 ### Customize the taskbar
 
-In **Settings**, enable Codex, Claude Code or both for the taskbar. Keep the corresponding tools selected in **Providers**. You can choose different windows for each bar. Auto uses five hours when reported and falls back to weekly when that is the only window. An expired five-hour window waits for its next reading.
+In **Display**, enable Codex, Claude Code or both for the taskbar. Keep the corresponding tools selected in **Providers**. You can choose different windows for each bar. Auto uses five hours when reported and falls back to weekly when that is the only window. An expired five-hour window waits for its next reading.
 
 The bars start at 100% remaining and drain as you work. Switch to used percentage if you prefer. Hover for details, or open Overview to read the reported values and reset times. If space runs out, the counter can temporarily collapse the bars. Your choices are preserved.
 
-To include Claude plan limits, review the optional Claude Code status line connection in Settings. A supported Claude account and a new response are needed for the first report. No connection is needed for local Claude token counts.
+To include Claude plan limits, review the optional Claude Code status line connection in Providers. A supported Claude account and a new response are needed for the first report. No connection is needed for local Claude token counts.

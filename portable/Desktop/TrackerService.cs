@@ -33,6 +33,7 @@ public sealed class Preferences {
  public bool ReduceMotion {get;set;}
  public bool Paused {get;set;}
  public bool ShowAllowance {get;set;}=true;
+ public bool SetupDismissed {get;set;}
  public Dictionary<string,bool> Enabled {get;set;}=new();
  public Dictionary<string,string> Roots {get;set;}=new();
 }
@@ -104,6 +105,7 @@ public sealed class TrackerService:IDisposable {
  Task<Quota?>? claudeRead;
  Quota? claudeReport;
  long nextClaudeRead;
+ public bool ClaudeLinked=>ClaudeAllowance.Linked(DataFolder);
  public Quota? Allowance(string provider){
   if(!Settings.Enabled.GetValueOrDefault(provider))return null;
   if(provider=="Codex")return Providers.First(p=>p.Name=="Codex").Snapshot.Quota;
@@ -152,6 +154,12 @@ public sealed class TrackerService:IDisposable {
   }
   Note=imported>0?"Imported "+imported+" separate history cache(s). The original was not changed."+(skipped>0?" Existing target caches were kept.":""):skipped>0?"Existing provider caches were not replaced. Use a new --data folder to import legacy history.":"No legacy history caches were found in that folder.";
  }
- public void Dispose(){foreach(var p in Providers){p.Builtin?.Dispose();p.External?.Dispose();}}
+ // Collector workers are background threads with transactional stores. A slow read must not crash Exit.
+ public void Dispose(){
+  foreach(var p in Providers){
+   try{p.Builtin?.Dispose();p.External?.Dispose();}
+   catch(IOException error){System.Diagnostics.Trace.WriteLine(p.Name+": "+error.Message);}
+  }
+ }
  public static string? Option(string[] args,string key){int index=Array.IndexOf(args,key);return index>=0&&index+1<args.Length?args[index+1]:null;}
 }

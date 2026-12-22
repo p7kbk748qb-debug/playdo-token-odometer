@@ -19,9 +19,10 @@ internal sealed class TaskbarMeasurements {
   busy=false;
   if(request!=generation)return false;
   if(right<=0){
-   // A short UIA outage on the same taskbar is not a confirmed collision.
+   // Explorer can take seconds to answer on a busy PC. That is not a confirmed
+   // collision, so keep the last reading for this unchanged taskbar.
    failedAt??=now;
-   if(now-failedAt.Value>=1200)Right=0;
+   if(now-failedAt.Value>=30000)Right=0;
   }else{
    failedAt=null;
    Right=right;

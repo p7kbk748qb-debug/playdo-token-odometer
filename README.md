@@ -18,7 +18,7 @@ Track the AI tools you use. Open the full dashboard, keep a Tiny counter in the 
 
 [Release notes and SHA256 checksums](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/tag/v0.9.0) · [Project website](https://p7kbk748qb-debug.github.io/playdo-token-odometer/) · [MIT license](LICENSE)
 
-**On Windows**, open the layout menu at the top right and choose **Taskbar**. Click the number beside the system tray to reopen the dashboard. Closing the dashboard keeps the number visible. In **Settings**, turn on the Codex or Claude Code bars to see how much of each plan you have left.
+**On Windows**, open **Display**, select **Taskbar** and press **Use Taskbar**. Click the number beside the system tray to reopen the dashboard, or right-click it for periods and options. Closing the dashboard keeps the number visible. In **Display**, turn on the Codex or Claude Code bars to see how much of each plan you have left.
 
 ![The redesigned dashboard with sample usage, a seven-day chart and Codex allowance](https://raw.githubusercontent.com/p7kbk748qb-debug/playdo-token-odometer/main/assets/screenshots/desktop-overview.png)
 
@@ -28,7 +28,7 @@ Screenshots use synthetic reports. They do not contain the owner’s usage histo
 
 **Overview** shows the 5-hour and weekly windows reported by each selected provider. The percentages come from the provider. They are independent of the token period. Reset times use your local clock. Reports older than 15 minutes are flagged, and expired windows wait for a new reading.
 
-Codex limits come from local session reports. For Claude Code, review the optional status line connection in **Settings**. It can capture the [rate limits Claude Code provides](https://code.claude.com/docs/en/statusline) after an eligible response. A missing reading is shown as unavailable. Token counting works independently of this connection.
+Codex limits come from local session reports. For Claude Code, review the optional status line connection in **Providers**. It can capture the [rate limits Claude Code provides](https://code.claude.com/docs/en/statusline) after an eligible response. A missing reading says why, such as Not connected or No 5h limit. Token counting works independently of this connection.
 
 ## Make it yours
 
@@ -38,7 +38,7 @@ Codex limits come from local session reports. For Claude Code, review the option
 - **Font variety:** choose installed serif, sans, monospace and display families. Every name previews its own typeface, including the selected font. Interface and number fonts are independent.
 - **Desktop layouts.** Choose Dashboard, Compact, Mini or the 300 × 68 DIP Tiny counter.
 - **[Taskbar mode](portable/WINDOWS-INSTALL.md#taskbar-mode) for Windows.** Show the exact total for your selected period and tools beside the system tray. The counter uses a transparent overlay and hides when space is tight.
-- **Desktop controls:** Solid, tinted Glass or fully Clear backgrounds, always-on-top, corner placement, and drag-to-move widgets. Change backgrounds in Settings or the widget’s right-click menu.
+- **Desktop controls:** Solid, tinted Glass or fully Clear backgrounds, always-on-top, corner placement, and drag-to-move widgets. Change backgrounds in Display or the widget’s right-click menu.
 - **Independent Mini/Compact contents:** allowance bars, reset times, input/output, top model and activity status.
 - **Motion you control:** optional count-up animation with a Reduce motion override. Hidden windows stop UI refresh and animation.
 - **Your providers, your total:** enable the programs you want; disable the rest. Today, 7 days, Recorded, model breakdown and CSV use that selection.
@@ -79,7 +79,7 @@ Today follows the computer’s local calendar. The 7-day period includes today. 
 - Windows data: `%LOCALAPPDATA%/PlayDo/TokenOdometer/Desktop`
 - Mac data: `~/Library/Application Support/PlayDo Token Odometer`
 - Close the window to keep tracking in the tray/menu bar. Use Exit to stop it.
-- Use Settings to pause collection or configure widgets.
+- Use Display to choose and configure a view, and Settings to pause collection.
 - CSV exports aggregate provider/model counts, without session IDs, working folders or conversation text.
 - The application does not upload usage or read account credentials.
 

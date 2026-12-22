@@ -53,6 +53,11 @@ public partial class MainWindow {
   scans.Invalidate();
   scans.Accept(scans.Start()!.Value,0,200);
   if(scans.Right!=1222)throw new Exception("One transient read made the counter flash");
+  foreach(var (at,right) in new[]{(10000L,1222),(40000L,0)}){
+   scans.Invalidate();
+   scans.Accept(scans.Start()!.Value,0,at);
+   if(scans.Right!=right)throw new Exception("A slow Explorer must not hide the counter, but a lasting outage must");
+  }
   scans.Invalidate();
   scans.Accept(scans.Start()!.Value,1492,300);
   if(TaskbarCounter.Place(screen,bar,tray,scans.Right,120,24,1)!=null)
@@ -130,6 +135,14 @@ public partial class MainWindow {
      TaskbarRow.Create("Codex","5h",true,null,true,now).Percent!=null||
      TaskbarRow.Create("Codex","5h",true,q,false,now).Percent!=30)
    throw new Exception("Taskbar showed stale, disabled or missing data as usage");
+  var weeklyOnly=new Quota{At=now.UtcDateTime,Windows=[new(){Minutes=10080,Used=90,Reset=now.ToUnixTimeSeconds()+3600}]};
+  if(TaskbarRow.Create("Claude","Auto",true,null,true,now,false).State!="Not connected"||
+     TaskbarRow.Create("Claude","Auto",true,null,true,now).State!="No report yet"||
+     TaskbarRow.Create("Codex","5h",true,weeklyOnly,true,now).State!="No 5h limit"||
+     TaskbarRow.Create("Codex","Auto",true,weeklyOnly,true,now) is not {Percent:10,Period:"7d",State:""}||
+     TaskbarRow.Create("Codex","5h",true,q,true,now.AddMinutes(1)).State!="Resetting"||
+     TaskbarRow.Create("Codex","5h",false,q,true,now).State!="Turned off")
+   throw new Exception("A missing taskbar value must say why it is missing");
   var sample=new TaskbarFace();
   sample.Preview(options,false);
   if(sample.VisibleRows!=2)throw new Exception("Both provider bars should be visible");

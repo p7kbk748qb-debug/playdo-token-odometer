@@ -20,6 +20,31 @@ public partial class MainWindow {
      TaskbarCounter.Place(screen,bar,default,1200,120,28,1.5)!=null)
    throw new Exception("Taskbar must yield to app buttons, auto-hide and missing tray");
  }
+ // The counter must keep running when a launcher hands down a reduced priority.
+ static void VerifyPriority(){
+  if(!OperatingSystem.IsWindows())return;
+  using var self=System.Diagnostics.Process.GetCurrentProcess();
+  if(self.PriorityClass is System.Diagnostics.ProcessPriorityClass.BelowNormal or System.Diagnostics.ProcessPriorityClass.Idle||
+     Thread.CurrentThread.Priority!=ThreadPriority.AboveNormal)throw new Exception("A busy PC can starve the taskbar counter");
+ }
+ // Fast renders for design review. The full verification run does not use this.
+ async Task CapturePages(){
+  string folder=Path.GetDirectoryName(TrackerService.Option(Program.Arguments,"--capture")!)!;
+  SetLayout("Dashboard");
+  async Task Shot(string file){
+   UpdateLayout();
+   // Render the whole page, including what a user would scroll to.
+   Height=Math.Clamp(Find<StackPanel>("PageContent").DesiredSize.Height+60,540,1800);
+   await Task.Delay(250);UpdateLayout();CaptureSurface(Path.Combine(folder,file+".png"));
+  }
+  foreach(string route in Pages){Navigate(route);await Shot(route.ToLowerInvariant());}
+  Navigate("Display");
+  foreach(string view in Layouts){PickView(view);await Shot("display-"+view.ToLowerInvariant());}
+  foreach(var expander in Find<StackPanel>("TaskbarSettingsHost").GetVisualDescendants().OfType<Expander>())expander.IsExpanded=true;
+  await Shot("display-taskbar-expanded");
+  service.Settings.Theme="Arctic";ApplyTheme();Render();await Shot("light-display");Navigate("Overview");await Shot("light-overview");
+  Width=760;await Shot("narrow-overview");Navigate("Display");PickView(Layouts[^1]);await Shot("narrow-display");
+ }
  void CaptureSurface(string path){
   StopEffects();UpdateLayout();var root=Find<Grid>("Root");
   using var bitmap=new RenderTargetBitmap(new PixelSize((int)root.Bounds.Width,(int)root.Bounds.Height),new Vector(96,96));bitmap.Render(root);bitmap.Save(path);

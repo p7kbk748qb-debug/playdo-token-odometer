@@ -7,13 +7,13 @@ using PlayDo.Odometer;
 
 namespace PlayDo.Desktop;
 
-internal readonly record struct TaskbarRow(string Provider,string Period,double? Percent,string Detail){
- internal static TaskbarRow Create(string provider,string choice,bool enabled,Quota? quota,bool remaining,DateTimeOffset now){
+internal readonly record struct TaskbarRow(string Provider,string Period,double? Percent,string Detail,string State=""){
+ internal static TaskbarRow Create(string provider,string choice,bool enabled,Quota? quota,bool remaining,DateTimeOffset now,bool linked=true){
   var window=AllowanceWindows.Select(enabled?quota:null,choice,now);
   string period=window?.Minutes==10080||choice=="Weekly"?"7d":"5h";
   double? percent=window==null||AllowanceWindows.Expired(window,now)?null:AllowanceWindows.Percent(window,remaining);
   string title=provider=="Claude"?"Claude Code":provider;
-  if(!enabled)return new(provider,period,null,title+" · Provider disabled");
+  if(!enabled)return new(provider,period,null,title+" · Turn it on in Providers","Turned off");
   var text=new List<string>();
   foreach(string key in new[]{"5h","Weekly"}){
    var w=AllowanceWindows.Select(quota,key,now);
@@ -37,7 +37,12 @@ internal readonly record struct TaskbarRow(string Provider,string Period,double?
    string age=Span(now-quota.At.ToUniversalTime());
    text.Add((AllowanceWindows.Old(quota,now)?"Older snapshot · ":"")+"Reported "+age+" ago");
   }
-  return new(provider,period,percent,string.Join("\n",text));
+  // Say why a value is missing. A bare dash looks like a fault.
+  string state=percent!=null?"":window!=null?"Resetting":quota==null?(linked?"No report yet":"Not connected"):"No "+period+" limit";
+  if(state=="Not connected")text.Add("Connect it in Providers to see 5-hour and weekly limits.");
+  else if(state=="Resetting")text.Add("This window has reset. The next report brings the new value.");
+  else if(state.EndsWith("limit"))text.Add(title+" does not currently report this window. Choose Auto to use the one it does.");
+  return new(provider,period,percent,string.Join("\n",text),state);
  }
 
  static string Span(TimeSpan delta)=>delta.TotalDays>=1?$"{delta.Days}d {delta.Hours}h":
@@ -143,8 +148,7 @@ internal sealed class TaskbarFace:Grid {
    track.Child=fill;
    gauge.Children.Add(track);
    gauge.Children.Add(unavailable);
-   unavailable.Text="—";
-   unavailable.TextAlignment=TextAlignment.Center;
+   unavailable.TextTrimming=TextTrimming.CharacterEllipsis;
    percent.TextAlignment=TextAlignment.Right;
    Children.Add(provider);
    Children.Add(period);
@@ -158,7 +162,9 @@ internal sealed class TaskbarFace:Grid {
    provider.Foreground=period.Foreground=percent.Foreground=unavailable.Foreground=ink;
    provider.Text=data.Provider;
    period.Text=data.Period;
-   gauge.Width=unavailable.Width=fit.Track;
+   // A missing percentage leaves its column free for the reason.
+   gauge.Width=unavailable.Width=fit.Track+(data.Percent==null&&fit.Labels?TaskbarFit.PercentWidth:0);
+   unavailable.Text=data.State;
    track.Height=options.BarHeight;
    track.IsVisible=data.Percent!=null;
    unavailable.IsVisible=data.Percent==null;
