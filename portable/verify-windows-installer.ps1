@@ -15,12 +15,27 @@ $sentinel = Join-Path $data ('installer-check-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $check,$data -Force | Out-Null
 Set-Content -LiteralPath $sentinel -Value 'Preserve user data'
 
+$exe = Join-Path $destination 'PlayDoTokenOdometer.exe'
+$stale = Join-Path $destination 'removed-in-a-later-version.dll'
+$kept = Join-Path $destination 'my-notes.txt'
+
 try {
     foreach ($attempt in 1..2) {
+        if ($attempt -eq 2) {
+            Set-Content -LiteralPath $stale -Value 'Old program file'
+            Set-Content -LiteralPath $kept -Value 'Not part of the app'
+            $running = Start-Process -FilePath $exe -ArgumentList ('--tray --data "{0}"' -f (Join-Path $check 'running-data')) -PassThru
+            Start-Sleep -Seconds 8
+            if ($running.HasExited) { throw 'Installed app did not stay running' }
+        }
         $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="{0}" /LOG="{1}"' -f $destination,(Join-Path $check "setup-$attempt.log")
         $setup = Start-Process -FilePath $installer -ArgumentList $arguments -Wait -PassThru -WindowStyle Hidden
         if ($setup.ExitCode -ne 0) { throw "Setup failed ($($setup.ExitCode))" }
     }
+
+    if (!$running.WaitForExit(5000)) { throw 'Update left the old app running' }
+    if (Test-Path -LiteralPath $stale) { throw 'Update left an old program file behind' }
+    if (!(Test-Path -LiteralPath $kept)) { throw 'Update deleted a file that is not part of the app' }
 
     foreach ($source in Get-ChildItem -LiteralPath $payload -File -Recurse) {
         $target = Join-Path $destination ([IO.Path]::GetRelativePath($payload, $source.FullName))
@@ -30,7 +45,6 @@ try {
     }
 
     $shell = New-Object -ComObject WScript.Shell
-    $exe = Join-Path $destination 'PlayDoTokenOdometer.exe'
     if (!(Test-Path -LiteralPath $shortcut) -or $shell.CreateShortcut($shortcut).TargetPath -ne $exe) {
         throw 'Missing or incorrect Start menu shortcut'
     }
@@ -50,4 +64,4 @@ try {
 
 $hash = (Get-FileHash -LiteralPath $installer).Hash.ToLowerInvariant()
 [IO.File]::WriteAllText($installer + '.sha256', "$hash  $([IO.Path]::GetFileName($installer))`n")
-Write-Output 'PASS install, reinstall, release file parity, Start menu shortcut, native app and uninstall data preservation'
+Write-Output 'PASS install, update over a running app, old file removal, release file parity, Start menu shortcut, native app and uninstall data preservation'

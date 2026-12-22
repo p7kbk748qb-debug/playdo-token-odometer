@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Windows Setup now removes the previous installed version’s program files when updating.
+
 ## 0.10.0 — 2026-12-21
 
 - Fixed the taskbar counter disappearing on a busy PC. The app could inherit a reduced priority from whatever launched it, which left it no time to return in front of the taskbar. It now restores normal priority at startup.

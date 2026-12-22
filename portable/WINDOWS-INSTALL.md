@@ -4,7 +4,7 @@
 2. Run the downloaded file and choose **Install**. Setup installs for your Windows account and includes the .NET runtime.
 3. Launch the app from Setup or search Start for **PlayDo's Token Odometer**. To remove it, use **Settings → Apps → Installed apps**. Uninstall keeps your local token data and preferences.
 
-For an update, exit the app from the system tray before running Setup. If your existing shortcut uses a custom `--data` folder, keep using that same argument with the installed executable to pick up your history.
+For an update, exit the app from the system tray before running Setup. Setup removes the previous installed version’s program files and keeps your data. It does not delete portable ZIP folders; remove those yourself. If your existing shortcut uses a custom `--data` folder, keep using that same argument with the installed executable to pick up your history.
 
 ## Portable ZIP
 
