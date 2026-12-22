@@ -8,15 +8,15 @@ Track the AI tools you use. Open the full dashboard, keep a Tiny counter in the 
 
 ## Download and install
 
-**[Get the latest release](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest)** or download **v0.9.0 · Animated taskbar and plan limits** below.
+**[Get the latest release](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest)** or download **v0.10.0 · Taskbar fix, Display page and setup guide** below.
 
 | Platform | Download | Install |
 | --- | --- | --- |
 | Windows x64 | [Download Windows Setup](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/latest/download/PlayDo-Token-Odometer-Setup-win-x64.exe) | Run Setup, then launch **PlayDo's Token Odometer** from Start. |
-| macOS 15+ · Apple Silicon | [Download Apple Silicon DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.9.0/PlayDo-Token-Odometer-0.9.0-osx-arm64.dmg) | Open the DMG and drag the app to Applications. |
-| macOS 15+ · Intel | [Download Intel Mac DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.9.0/PlayDo-Token-Odometer-0.9.0-osx-x64.dmg) | Open the DMG and drag the app to Applications. |
+| macOS 15+ · Apple Silicon | [Download Apple Silicon DMG (v0.9.0)](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.9.0/PlayDo-Token-Odometer-0.9.0-osx-arm64.dmg) | Open the DMG and drag the app to Applications. |
+| macOS 15+ · Intel | [Download Intel Mac DMG](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/download/v0.10.0/PlayDo-Token-Odometer-0.10.0-osx-x64.dmg) | Open the DMG and drag the app to Applications. |
 
-[Release notes and SHA256 checksums](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/tag/v0.9.0) · [Project website](https://p7kbk748qb-debug.github.io/playdo-token-odometer/) · [MIT license](LICENSE)
+[Release notes and SHA256 checksums](https://github.com/p7kbk748qb-debug/playdo-token-odometer/releases/tag/v0.10.0) · [Project website](https://p7kbk748qb-debug.github.io/playdo-token-odometer/) · [MIT license](LICENSE)
 
 **On Windows**, open **Display**, select **Taskbar** and press **Use Taskbar**. Click the number beside the system tray to reopen the dashboard, or right-click it for periods and options. Closing the dashboard keeps the number visible. In **Display**, turn on the Codex or Claude Code bars to see how much of each plan you have left.
 
