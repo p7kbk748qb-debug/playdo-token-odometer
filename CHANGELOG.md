@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 — 2026-12-21
+
+- Fixed the taskbar counter disappearing on a busy PC. The app could inherit a reduced priority from whatever launched it, which left it no time to return in front of the taskbar. It now restores normal priority at startup.
+- A missing plan limit says why (Not connected, No report yet, No 5h limit, Resetting) instead of showing a dash.
+- New **Display** page: choose where the counter appears and see only that view’s options, with a live reason whenever the taskbar counter is hidden. Claude plan limits moved to **Providers**.
+- Added a short setup guide on Overview, a right-click menu on the taskbar counter, a visible status message bar and Ctrl+1 to Ctrl+5 page shortcuts.
+- Claude setup accepts status line commands that use a runner’s full path, such as `"C:/Program Files/nodejs/node.exe" "status.js"`.
+- Exiting while a large report is still being read no longer crashes.
+
 ## 0.9.0 — 2026-12-20
 
 - Windows Taskbar mode now responds to changes in available space as apps open or close. The counter animates increases and respects Reduce motion.

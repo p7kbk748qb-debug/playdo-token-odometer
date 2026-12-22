@@ -9,13 +9,13 @@ public partial class MainWindow {
  Action BuildClaudeUsage(StackPanel host){
   var body=new StackPanel{Spacing=10};
   host.Children.Add(new Border{Classes={"report"},Child=body});
-  var heading=new TextBlock{Text="Usage",Classes={"sectionHeading"},VerticalAlignment=VerticalAlignment.Center};
+  var heading=new TextBlock{Text="Claude 5-hour and weekly limits",Classes={"sectionHeading"},VerticalAlignment=VerticalAlignment.Center};
   var review=NamedSetting(new Button{Content="Connect Claude Code…"},"Review Claude Code setup");
   ToolTip.SetTip(review,"Preview the status line change or disconnect an existing integration");
   body.Children.Add(SettingsRow("*,16,Auto",heading,review));
   var status=new TextBlock{TextWrapping=TextWrapping.Wrap};
   body.Children.Add(status);
-  body.Children.Add(SettingsNote("Claude Code can share allowances through its status line. The local report contains only percentages, reset times and the time received. Token counting works without setup."));
+  body.Children.Add(SettingsNote("Claude Code only shares these through its status line, which runs in the terminal app. Connecting adds a small local reader to that status line; you review the change first and can undo it. Only percentages and reset times are saved. Token counting works without it."));
   var details=SettingsNote("");
   var command=NamedSetting(new TextBox{IsReadOnly=true,TextWrapping=TextWrapping.Wrap,MaxHeight=112},
    "Claude Code status line command");
@@ -43,10 +43,10 @@ public partial class MainWindow {
    ClosePreview();
    bool enabled=service.Settings.Enabled.GetValueOrDefault("Claude Code");
    bool reported=enabled&&service.Allowance("Claude Code")!=null;
-   bool connected=connectedRoot==Root();
-   status.Text=!enabled?"Claude Code is off. Enable it in Providers to see usage."
-    :reported?"Claude Code has reported an allowance."
-    :connected?"Claude Code is connected. Waiting for an eligible report.":"Claude Code hasn’t reported an allowance yet.";
+   bool connected=connectedRoot==Root()||service.ClaudeLinked;
+   status.Text=!enabled?"Claude Code is off. Tick it above to see its limits."
+    :reported?"Claude Code is reporting its limits."
+    :connected?"Connected. Send one message in Claude Code in a terminal to get the first report.":"Not connected, so the taskbar and dashboard cannot show Claude’s limits yet.";
    review.Content=connected||reported?"Manage Claude Code…":"Connect Claude Code…";
   }
   void Review(){

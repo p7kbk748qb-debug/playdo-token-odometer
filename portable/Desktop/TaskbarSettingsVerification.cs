@@ -11,8 +11,8 @@ public partial class MainWindow {
  internal void VerifyTaskbarSettings(){
   // Only the isolated legacy fixture owns a disposable preferences file.
   if(!Program.Arguments.Contains("--verify-legacy-settings"))return;
-  Navigate("Settings");UpdateLayout();
-  var page=Find<StackPanel>("SettingsPage");
+  Navigate("Display");PickView("Taskbar");UpdateLayout();
+  var page=Find<StackPanel>("PageContent");
   T ControlNamed<T>(string name) where T:Control =>
    page.GetLogicalDescendants().OfType<T>().SingleOrDefault(c=>AutomationProperties.GetName(c)==name)
     ??throw new Exception($"Missing accessible settings control: {name}");

@@ -27,6 +27,8 @@ public static partial class ClaudeAllowance {
   public string Installed()=>Prefix()+Original;
  }
 
+ public static bool Linked(string dataFolder)=>File.Exists(Path.Combine(dataFolder,BackupName));
+
  static Backup? ReadBackup(string dataFolder){
   string path=Path.Combine(dataFolder,BackupName);
   if(!File.Exists(path))return null;
@@ -68,7 +70,10 @@ public static partial class ClaudeAllowance {
  // Only simple script invocations are safe to compose. Never copy arbitrary shell code or arguments.
  static bool SimpleCommand(string command){
   const string path="""(?:[\p{L}\p{N}_./~:@+-]+|'[\p{L}\p{N}_./~:@+ -]+'|"[\p{L}\p{N}_./~:@+ -]+")""";
-  const string runner=@"(?:(?:node|bun|python3?|bash|sh|zsh|ruby|pwsh|powershell)(?:\.exe)? +(?:(?:-NoProfile|-NonInteractive|-ExecutionPolicy +Bypass|-File) +)*)?";
+  const string name=@"(?:node|bun|python3?|bash|sh|zsh|ruby|pwsh|powershell)(?:\.exe)?";
+  // Installers often write the runner's full path, quoted when it contains spaces.
+  const string folder=@"[\p{L}\p{N}_./~:@+-]*/",spaced=@"[\p{L}\p{N}_./~:@+ -]*/";
+  const string runner="(?:(?:(?:"+folder+")?"+name+"|'"+spaced+name+"'|\""+spaced+name+"\")"+@" +(?:(?:-NoProfile|-NonInteractive|-ExecutionPolicy +Bypass|-File) +)*)?";
   return command.Length<=2048&&Regex.IsMatch(command,@"\A"+runner+path+@"\z",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant|RegexOptions.NonBacktracking);
  }
 

@@ -33,9 +33,14 @@ internal sealed class TaskbarCounter:Window {
  int number;
  TaskbarRow? codex,claude;
  int? measuredHost;
+ // Shown in Display, so a deliberately hidden counter never looks like a fault.
+ internal string Status {get;private set;}="Finding a free spot on the taskbar";
 
- internal TaskbarCounter(TrackerService tracker,Action open){
+ internal TaskbarCounter(TrackerService tracker,Action open,ContextMenu? menu=null){
   service=tracker;
+  face.ContextMenu=menu;
+  // Like a tray menu, take focus on the user's click so choosing another app closes it.
+  if(menu!=null)menu.Opened+=(_,_)=>{if(TryGetPlatformHandle()?.Handle is { } own)SetForegroundWindow(own);};
   Title="Token Odometer · Taskbar";
   ShowInTaskbar=false;ShowActivated=false;CanResize=false;Topmost=true;
   SystemDecorations=SystemDecorations.None;
@@ -77,7 +82,7 @@ internal sealed class TaskbarCounter:Window {
  void OnShellEvent(nint hook,uint kind,nint window,int objectId,int child,uint thread,uint time){
   if(stopped||window==0)return;
   // Foreground changes need a coverage check. They do not move buttons by themselves.
-  if(kind==3){if(!batch.IsEnabled)batch.Start();return;}
+  if(kind==3){face.ContextMenu?.Close();if(!batch.IsEnabled)batch.Start();return;}
   bool shell=anchor is { } a&&(window==a.Handle||IsChild(a.Handle,window));
   if(!shell){
    // Ignore control churn, tooltips and owned flyouts that have no taskbar button.
@@ -101,7 +106,9 @@ internal sealed class TaskbarCounter:Window {
  void DisplayChanged(object? sender,EventArgs args)=>ResetShell();
  void ResetShell(){
   if(stopped)return;
-  anchor=null;scans.Reset();clearance.Reset();measuredHost=null;
+  // Work-area and monitor notices often leave this taskbar where it was. Rescan, but do not blink.
+  if(anchor is { } a&&Locate()==a&&Screens.Primary?.Scaling==scale)scans.Invalidate();
+  else{anchor=null;scans.Reset();clearance.Reset();measuredHost=null;}
   if(!batch.IsEnabled)batch.Start();
  }
 
@@ -127,7 +134,7 @@ internal sealed class TaskbarCounter:Window {
   face.Paint(TaskbarFace.Format(hasData?motion.Value:null));
   var now=DateTimeOffset.UtcNow;
   TaskbarRow Row(string name,string provider,string choice)=>TaskbarRow.Create(name,choice,
-   settings.Enabled.GetValueOrDefault(provider),service.Allowance(provider),options.Remaining,now);
+   settings.Enabled.GetValueOrDefault(provider),service.Allowance(provider),options.Remaining,now,provider!="Claude Code"||service.ClaudeLinked);
   codex=options.ShowCodex?Row("Codex","Codex",options.CodexWindow):null;
   claude=options.ShowClaude?Row("Claude","Claude Code",options.ClaudeWindow):null;
   // The initial reading must be available even on a completely crowded taskbar.
@@ -165,7 +172,7 @@ internal sealed class TaskbarCounter:Window {
   var current=Locate();
   if(primary==null||current is not { } a||!primary.Bounds.Contains(a.Bar)||!a.Bar.Contains(a.Tray)){
    anchor=null;scans.Reset();clearance.Reset();measuredHost=null;
-   Conceal();return;
+   Conceal("Hidden · the Windows taskbar is not visible on the main display");return;
   }
   if(anchor?.Process!=a.Process){
    if(movementHook!=0)UnhookWinEvent(movementHook);
@@ -178,7 +185,8 @@ internal sealed class TaskbarCounter:Window {
   anchor=a;
   if(Environment.TickCount64>=nextCheck){scans.Invalidate();nextCheck=long.MaxValue;}
   if(scans.Start() is long request)MeasureButtons(a,request);
-  if(scans.Right<=0||Covered(a,primary.Bounds)){Conceal();return;}
+  if(scans.Right<=0){Conceal("Finding a free spot on the taskbar");return;}
+  if(Covered(a,primary.Bounds)){Conceal("Hidden while a full-screen app covers the taskbar");return;}
   PositionFace(a,primary.Bounds);
  }
 
@@ -216,9 +224,10 @@ internal sealed class TaskbarCounter:Window {
   var options=service.Settings.Taskbar;
   int rows=(codex.HasValue?1:0)+(claude.HasValue?1:0);
   var fit=clearance.Choose(available,height,number,rows,options,Environment.TickCount64);
-  if(fit is not { } chosen){Conceal();return;}
+  if(fit is not { } chosen){Conceal(NoRoom);return;}
   var point=Place(screen,a.Bar,a.Tray,occupied,chosen.Width,height,scale);
-  if(point==null){Conceal();return;}
+  if(point==null){Conceal(NoRoom);return;}
+  Status="Showing on the taskbar";
   face.Apply(options,light,number,chosen,codex,claude);
   if(Height!=height)Height=height;
   if(Width!=chosen.Width)Width=chosen.Width;
@@ -249,7 +258,9 @@ internal sealed class TaskbarCounter:Window {
   return false;
  }
 
- void Conceal(){
+ const string NoRoom="Hidden · not enough free space on the taskbar. Close or unpin an app to bring it back.";
+ void Conceal(string reason){
+  Status=reason;
   if(motion.Running){motion.Settle();face.Paint(TaskbarFace.Format(motion.Value));}
   if(IsVisible)Hide();
  }
@@ -262,6 +273,7 @@ internal sealed class TaskbarCounter:Window {
  }
 
  delegate void WinEvent(nint hook,uint kind,nint window,int objectId,int child,uint thread,uint time);
+ [DllImport("user32.dll")] static extern bool SetForegroundWindow(nint window);
  [DllImport("user32.dll")] static extern nint SetWinEventHook(uint first,uint last,nint module,WinEvent callback,uint process,uint thread,uint flags);
  [DllImport("user32.dll")] static extern bool UnhookWinEvent(nint hook);
  [DllImport("user32.dll")] static extern nint GetWindow(nint window,uint command);

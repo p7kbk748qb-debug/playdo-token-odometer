@@ -124,6 +124,18 @@ class Program {
     ClaudeAllowance.Disconnect(active);
     Assert(File.ReadAllText(settings)==replacement,"overwrote user's replacement command");
    });
+   Check("Claude setup accepts a runner's full path but still refuses shell syntax",()=>{
+    string data=Path.Combine(temp,"claude runner data"),home=Path.Combine(temp,"claude runner home");
+    Directory.CreateDirectory(home);
+    bool Accepts(string command){
+     File.WriteAllText(Path.Combine(home,"settings.json"),new JsonObject{["statusLine"]=new JsonObject{["type"]="command",["command"]=command}}.ToJsonString());
+     return ClaudeAllowance.Preview(data,home).CanConnect;
+    }
+    foreach(string good in new[]{"\"C:/Program Files/nodejs/node.exe\" \"C:/Users/me/.claude/hooks/status.js\"","/usr/bin/node ~/status.js","'/opt/my tools/python3' status.py"})
+     Assert(Accepts(good),"refused a plain script command: "+good);
+    foreach(string bad in new[]{"\"C:/Program Files/nodejs/node.exe\" -e \"x\"","\"/bin/$(id)/node\" status.js","\"C:/tools/evil.exe\" status.js","\"/bin/node\" a.js; rm b","\"/bin/node\" a.js b.js","\"/bin/node' status.js"})
+     Assert(!Accepts(bad),"accepted an unsafe command: "+bad);
+   });
    Check("Claude pipes exact input once to a custom command and restores only its own change",()=>{
     string shell=OperatingSystem.IsWindows()?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"Git","bin","bash.exe"):"/bin/bash";
     string data=Path.Combine(temp,"claude relay data"),home=Path.Combine(temp,"claude relay home");

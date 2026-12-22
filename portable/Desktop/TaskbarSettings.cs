@@ -10,7 +10,6 @@ namespace PlayDo.Desktop;
 public partial class MainWindow {
  void BuildTaskbarSettings(){
   var host=Find<StackPanel>("TaskbarSettingsHost");
-  host.Spacing=24;
   Action? updatePreview=null;
   if(OperatingSystem.IsWindows()){
    var section=new Border{Classes={"report"}};
@@ -23,12 +22,9 @@ public partial class MainWindow {
    foreach(string name in new[]{"MotionCheck","AnimateCheck"})
     Find<CheckBox>(name).IsCheckedChanged+=(_,_)=>{updatePreview?.Invoke();taskbar?.Refresh();};
   }
-  var updateUsage=BuildClaudeUsage(host);
-  Find<StackPanel>("SettingsPage").PropertyChanged+=(_,e)=>{
-   if(e.Property!=IsVisibleProperty)return;
-   updateUsage();
-   updatePreview?.Invoke();
-  };
+  var updateUsage=BuildClaudeUsage(Find<StackPanel>("ClaudeUsageHost"));
+  Find<StackPanel>("ProvidersPage").PropertyChanged+=(_,e)=>{if(e.Property==IsVisibleProperty)updateUsage();};
+  Find<StackPanel>("DisplayPage").PropertyChanged+=(_,e)=>{if(e.Property==IsVisibleProperty)updatePreview?.Invoke();};
  }
 
  static T NamedSetting<T>(T control,string name) where T:Control {
@@ -57,7 +53,7 @@ public partial class MainWindow {
   var demo=NamedSetting(new Button{Content="Try count-up",Classes={"ghost"}},"Try count-up");
   CounterMotion? previewMotion=null;
   var heading=new TextBlock{Text="Taskbar",Classes={"sectionHeading"},VerticalAlignment=VerticalAlignment.Center};
-  body.Children.Add(SettingsRow("*,16,Auto,16,Auto,16,Auto",heading,light,demo,reset));
+  body.Children.Add(heading);
   var face=NamedSetting(new TaskbarFace(),"Sample taskbar counter");
   var sample=new Border{
    CornerRadius=new CornerRadius(8),Padding=new Thickness(16,12),MinHeight=56,
@@ -66,7 +62,8 @@ public partial class MainWindow {
   };
   body.Children.Add(sample);
   var hint=SettingsNote("");
-  body.Children.Add(hint);
+  hint.VerticalAlignment=VerticalAlignment.Center;
+  body.Children.Add(SettingsRow("*,16,Auto,12,Auto",hint,light,demo));
   var error=SettingsNote("");
   error.IsVisible=false;
 
@@ -128,26 +125,28 @@ public partial class MainWindow {
   var codexColor=BarColor("Codex color",options.CodexColor,v=>options.CodexColor=v);
   var claudeColor=BarColor("Claude color",options.ClaudeColor,v=>options.ClaudeColor=v);
   var bars=new StackPanel{Spacing=8};
-  bars.Children.Add(SettingsRow(three,SettingsNote("Allowance bars"),SettingsNote("Window"),SettingsNote("Color")));
+  bars.Children.Add(SettingsRow(three,SettingsNote("Plan limit bars"),SettingsNote("Limit to show"),SettingsNote("Color")));
   bars.Children.Add(SettingsRow(three,showCodex,codexWindow,codexColor));
   bars.Children.Add(SettingsRow(three,showClaude,claudeWindow,claudeColor));
   body.Children.Add(bars);
 
-  var meaning=Choice("Taskbar allowance",["Remaining","Used"],options.Remaining?0:1,i=>options.Remaining=i==0);
+  var meaning=Choice("Taskbar allowance",["Show what is left","Show what is used"],options.Remaining?0:1,i=>options.Remaining=i==0);
   var percentages=Toggle("Show percentages",options.ShowPercent,v=>options.ShowPercent=v);
   var order=Toggle("Claude first",options.ClaudeFirst,v=>options.ClaudeFirst=v);
   var dimensions=SettingsRow(three,
    SettingField("Bar width",SizeInput("Bar width",options.BarWidth,24,96,v=>options.BarWidth=v)),
    SettingField("Bar thickness",SizeInput("Bar thickness",options.BarHeight,2,6,v=>options.BarHeight=v)),
    SettingField("Number gap",SizeInput("Number gap",options.Gap,4,20,v=>options.Gap=v)));
-  var barOptions=new StackPanel{Spacing=12,Children={SettingsRow(three,meaning,percentages,order),dimensions}};
+  var barOptions=new StackPanel{Spacing=12,Children={SettingsRow(three,meaning,percentages,order)}};
   body.Children.Add(barOptions);
   var size=SizeInput("Number size",options.FontSize,11,20,v=>options.FontSize=v);
   var animate=Choice("Taskbar count-up",["Follow Motion","On","Off"],options.Animate switch {true=>1,false=>2,null=>0},
    i=>options.Animate=i switch {1=>true,2=>false,_=>(bool?)null});
   var duration=SizeInput("Taskbar duration in milliseconds",options.DurationMs,100,600,v=>options.DurationMs=v,10);
-  body.Children.Add(SettingsRow(three,SettingField("Number size",size),SettingField("Count-up",animate),
-   SettingField("Duration (ms)",duration)));
+  var fine=new StackPanel{Spacing=12,Children={dimensions,
+   SettingsRow(three,SettingField("Number size",size),SettingField("Count-up",animate),SettingField("Duration (ms)",duration)),reset}};
+  body.Children.Add(new Expander{Header="Fine-tune size, spacing and motion",IsExpanded=resetting,Content=fine,
+   HorizontalAlignment=HorizontalAlignment.Stretch});
   var reducedMotion=SettingsNote("Reduce motion is on. Turn it off in Motion to allow count-up.");
   body.Children.Add(reducedMotion);
   body.Children.Add(error);
@@ -158,7 +157,7 @@ public partial class MainWindow {
    bool codexEnabled=prefs.Enabled.GetValueOrDefault("Codex"),claudeEnabled=prefs.Enabled.GetValueOrDefault("Claude Code");
    codexWindow.IsEnabled=codexColor.IsEnabled=codex;
    claudeWindow.IsEnabled=claudeColor.IsEnabled=claude;
-   barOptions.IsVisible=codex||claude;
+   barOptions.IsVisible=dimensions.IsVisible=codex||claude;
    order.IsVisible=codex&&claude;
    animate.IsEnabled=!prefs.ReduceMotion;
    demo.IsEnabled=duration.IsEnabled=!prefs.ReduceMotion&&(options.Animate??prefs.Animate);
@@ -167,11 +166,11 @@ public partial class MainWindow {
    sample.Background=Brush.Parse(isLight?"#EFF2F6":"#20242A");
    face.Preview(options,isLight,codexEnabled,claudeEnabled);
    hint.Text=(codex&&!codexEnabled||claude&&!claudeEnabled)
-    ?"Sample · Enable the selected tools in Providers to see their allowances."
-    :codex||claude?"Sample · Bars show "+(options.Remaining?"remaining":"used")+" allowance."+
+    ?"Sample. Turn on the selected tools in Providers to see their limits."
+    :codex||claude?"Sample. Bars show how much is "+(options.Remaining?"left":"used")+"."+
      ((codex&&options.CodexWindow=="Auto")||(claude&&options.ClaudeWindow=="Auto")
-      ?" Auto prefers 5 hours and falls back to weekly.":"")
-    :"Sample · Select Taskbar in the layout menu to use this counter.";
+      ?" Auto uses the 5-hour limit when your plan reports one, otherwise weekly.":"")
+    :"Sample. Tick Codex or Claude to add plan limit bars.";
   };
   demo.Click+=(_,_)=>{
    if(!demo.IsEnabled)return;

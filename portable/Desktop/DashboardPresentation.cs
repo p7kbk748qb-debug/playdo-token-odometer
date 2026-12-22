@@ -17,7 +17,7 @@ public partial class MainWindow {
   if(!IsInitialized)return;
   // A long report path must wrap within the page even when ScrollViewer measures its content.
   Find<StackPanel>("PageContent").MaxWidth=Math.Clamp(Bounds.Width-64,0,1160);
-  Find<TextBlock>("BrandName").IsVisible=Bounds.Width>=900; // the icon alone keeps the toolbar from crowding narrow windows
+  Find<TextBlock>("BrandName").IsVisible=Find<TextBlock>("LayoutLabel").IsVisible=Bounds.Width>=900; // the icon alone keeps the toolbar from crowding narrow windows
   bool wide=Bounds.Width>=900&&HasAllowanceProvider;
   Find<Grid>("AnalyticsGrid").ColumnDefinitions=new ColumnDefinitions(wide?"1.65*,32,*":"*");
   var quota=Find<Border>("AllowancePanel");Grid.SetColumn(quota,wide?2:0);Grid.SetRow(quota,wide?0:1);quota.Margin=wide?default:new Thickness(0,20,0,0);
@@ -73,7 +73,7 @@ public partial class MainWindow {
   var now=DateTimeOffset.Now;
   var data=new[]{("Codex",service.Allowance("Codex")),("Claude Code",service.Allowance("Claude Code"))}
    .Where(p=>service.Settings.Enabled.GetValueOrDefault(p.Item1)).ToArray();
-  string key=now.ToString("yyyyMMddHHmmzzz")+"|"+string.Join("|",data.Select(p=>
+  string key=now.ToString("yyyyMMddHHmmzzz")+service.ClaudeLinked+"|"+string.Join("|",data.Select(p=>
    p.Item1+":"+p.Item2?.At.Ticks+":"+ (p.Item2==null?"":string.Join(",",p.Item2.Windows.Select(w=>$"{w.Minutes}/{w.Used}/{w.Reset}/{AllowanceWindows.Expired(w,now)}")))));
   if(key==lastQuota)return;
   lastQuota=key;
@@ -110,11 +110,11 @@ public partial class MainWindow {
     var resetText=Label(detail,11,"#A9B6C6");resetText.TextWrapping=TextWrapping.Wrap;body.Children.Add(resetText);
    }
    if(!found){
-    var help=Label("Not reported",12,"#A9B6C6");
+    var help=Label(provider!="Claude Code"?"No limits reported yet. They appear after your next Codex session.":service.ClaudeLinked?"Connected. Waiting for the first report.":"Not connected yet.",12,"#A9B6C6");help.TextWrapping=TextWrapping.Wrap;
     body.Children.Add(help);
     if(provider=="Claude Code"){
-     var settings=new Button{Content="Claude usage settings",Classes={"ghost"},HorizontalAlignment=HorizontalAlignment.Left};
-     settings.Click+=(_,_)=>Navigate("Settings");body.Children.Add(settings);
+     var settings=new Button{Content=service.ClaudeLinked?"Check connection":"Connect Claude",Classes={"ghost"},HorizontalAlignment=HorizontalAlignment.Left};
+     settings.Click+=(_,_)=>OpenClaudeLimits();body.Children.Add(settings);
     }
    }else{
     var report=quota!.At.ToLocalTime();
