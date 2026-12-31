@@ -231,7 +231,11 @@ internal sealed class TaskbarCounter:Window {
   face.Apply(options,light,number,chosen,codex,claude);
   if(Height!=height)Height=height;
   if(Width!=chosen.Width)Width=chosen.Width;
-  if(WindowState==WindowState.Minimized)WindowState=WindowState.Normal;
+  if(WindowState==WindowState.Minimized){
+   // Assigning Normal to a visible window also activates it, which took focus from other apps.
+   if(IsVisible&&TryGetPlatformHandle() is { } own)ShowWindow(own.Handle,4); // SW_SHOWNOACTIVATE
+   else WindowState=WindowState.Normal;
+  }
   var desired=new PixelRect(point.Value,new PixelSize((int)Math.Ceiling(chosen.Width*scale),(int)Math.Ceiling(height*scale)));
   if(!IsVisible){
    Opacity=0;Position=point.Value;Show();
@@ -287,6 +291,7 @@ internal sealed class TaskbarCounter:Window {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern nint FindWindowEx(nint parent,nint after,string cls,string? title);
  [DllImport("user32.dll")] static extern bool GetWindowRect(nint window,out Rect rect);
  [DllImport("user32.dll")] static extern bool IsWindowVisible(nint window);
+ [DllImport("user32.dll")] static extern bool ShowWindow(nint window,int command);
  [DllImport("user32.dll")] static extern nint WindowFromPoint(NativePoint point);
  [DllImport("user32.dll")] static extern nint GetAncestor(nint window,uint flags);
  [DllImport("user32.dll")] static extern bool SetWindowPos(nint hwnd,nint after,int x,int y,int width,int height,uint flags);

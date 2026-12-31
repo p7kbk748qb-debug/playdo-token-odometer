@@ -74,6 +74,7 @@ public partial class MainWindow:Window {
   BuildProviders();BuildFonts();BuildThemes();ApplyTheme();BuildTaskbarSettings();BuildDisplayPage();BuildSetupGuide();
   refresh.Tick+=(_,_)=>Render();
   motion.Tick+=(_,_)=>{double t=Math.Clamp(clock.Elapsed.TotalMilliseconds/300,0,1);shown=from+(long)(((decimal)target-from)*(decimal)(1-Math.Pow(1-t,3)));Paint(shown);if(t>=1)motion.Stop();};
+  if(Program.Arguments.Contains("--tray"))ShowActivated=false; // starting with Windows must not take focus
   if(OperatingSystem.IsWindows()&&service.Settings.Layout=="Taskbar"){ShowActivated=false;Opacity=0;ShowInTaskbar=false;}
   Opened+=FirstOpen;
   Closed+=(_,_)=>StopTaskbar();
@@ -86,7 +87,8 @@ public partial class MainWindow:Window {
  void FirstOpen(object? sender,EventArgs e){
   Opened-=FirstOpen;
   SetLayout(service.Settings.Layout);
-  if(taskbar!=null){Opacity=1;ShowInTaskbar=true;ShowActivated=true;}
+  ShowActivated=true;
+  if(taskbar!=null){Opacity=1;ShowInTaskbar=true;}
   if(Program.Arguments.Contains("--smoke")&&!Program.Arguments.Contains("--inspect"))DispatcherTimer.RunOnce(()=>FinishSmoke(),TimeSpan.FromSeconds(4));
  }
  void StopTaskbar(){

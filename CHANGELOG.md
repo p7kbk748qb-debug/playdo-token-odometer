@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Windows Setup now removes the previous installed version’s program files when updating.
+- The taskbar counter no longer takes focus from other apps when it returns after being minimized. Starting with Windows no longer brings a widget or the dashboard to the front.
 
 ## 0.10.0 — 2026-12-21
 
